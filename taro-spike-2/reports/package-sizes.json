@@ -2,18 +2,18 @@
   "limitBytes": 2097152,
   "packages": {
     "main": {
-      "bytes": 1899850,
-      "mib": 1.812,
+      "bytes": 1898925,
+      "mib": 1.811,
       "passes": true
     },
     "study": {
-      "bytes": 1617348,
-      "mib": 1.542,
+      "bytes": 1618093,
+      "mib": 1.543,
       "passes": true
     },
     "account": {
-      "bytes": 329551,
-      "mib": 0.314,
+      "bytes": 330296,
+      "mib": 0.315,
       "passes": true
     },
     "content-pages": {
@@ -52,7 +52,7 @@
       "passes": true
     },
     "lazy": {
-      "bytes": 1153169,
+      "bytes": 1153880,
       "mib": 1.1,
       "passes": true
     },
@@ -67,17 +67,17 @@
       "passes": true
     }
   },
-  "totalBytes": 11546050,
+  "totalBytes": 11547326,
   "files": [
     {
       "path": "lazy/tabs.js",
       "package": "lazy",
-      "bytes": 907507
+      "bytes": 908218
     },
     {
       "path": "common.js",
       "package": "main",
-      "bytes": 807112
+      "bytes": 806187
     },
     {
       "path": "grammar-foundation/grammar.js",
@@ -655,6 +655,16 @@
       "bytes": 9677
     },
     {
+      "path": "account/sub-common/0341cb7be377f1d8f7cb30f88ce05783.js",
+      "package": "account",
+      "bytes": 9617
+    },
+    {
+      "path": "study/sub-common/0341cb7be377f1d8f7cb30f88ce05783.js",
+      "package": "study",
+      "bytes": 9617
+    },
+    {
       "path": "assets/brand/empty-bye.png",
       "package": "main",
       "bytes": 9574
@@ -698,16 +708,6 @@
       "path": "study/assets/brand/mood-study.png",
       "package": "study",
       "bytes": 8967
-    },
-    {
-      "path": "account/sub-common/0341cb7be377f1d8f7cb30f88ce05783.js",
-      "package": "account",
-      "bytes": 8906
-    },
-    {
-      "path": "study/sub-common/0341cb7be377f1d8f7cb30f88ce05783.js",
-      "package": "study",
-      "bytes": 8906
     },
     {
       "path": "content-pages/sub-common/08591822b027bd6b8ec1f2cdc8458291.js",
@@ -807,12 +807,12 @@
     {
       "path": "account/sub-common/7837edf5d05931ba4339e678ea9001b0.js",
       "package": "account",
-      "bytes": 7032
+      "bytes": 7066
     },
     {
       "path": "study/sub-common/7837edf5d05931ba4339e678ea9001b0.js",
       "package": "study",
-      "bytes": 7032
+      "bytes": 7066
     },
     {
       "path": "assets/brand/mood-shy.png",
