@@ -1,5 +1,5 @@
 /* Generated from frontend/src/design.css. Run node wechat-miniprogram/scripts/sync-design-tokens.mjs. */
-/* source sha256: feeb1f868635dd6fd37eee552a879c36998f9f248965362ba9024ca67a69a2f0 */
+/* source sha256: a8547ac96dad0de9745028b43f776d4f84abc31a8125f29c8dcab939291ee732 */
 /* WXSS does not support color-mix(); those values stay on the existing native fallback. */
 page {
   --ds-surface: #fff;

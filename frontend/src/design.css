@@ -191,27 +191,7 @@
 [data-theme] .grammar-anki-card-active { box-shadow: 0 0 0 2px var(--ds-primary-tint-2), var(--ds-shadow) !important; }
 
 /* 卡里的块：比卡深一档的实底，不描边、不投影 —— 以前这里是「框中框」的来源 */
-[data-theme] .bg-\[\#373b3b\],
-[data-theme] .bg-\[\#3c3f3f\],
-[data-theme] .bg-\[\#424545\],
-[data-theme] .bg-\[\#2f3333\],
-[data-theme] .bg-\[\#343838\],
-[data-theme] input.bg-\[\#464949\],
-[data-theme] .bg-white\/4,
-[data-theme] .bg-white\/5,
-[data-theme] .bg-white\/6,
-[data-theme] .bg-white\/8,
-[data-theme] .bg-white\/10,
-[data-theme] .bg-white\/12,
-[data-theme] .bg-white\/15,
-[data-theme] .bg-white\/\[0\.03\],
-[data-theme] .bg-white\/\[0\.035\],
-[data-theme] .bg-white\/\[0\.04\],
-[data-theme] .bg-white\/\[0\.05\],
-[data-theme] .bg-white\/\[0\.06\],
-[data-theme] .bg-white\/\[0\.08\],
-[data-theme] .jp-inset,
-[data-theme] .jp-btn {
+[data-theme] .bg-\[\#373b3b\],[data-theme] .bg-\[\#3c3f3f\],[data-theme] .bg-\[\#424545\],[data-theme] .bg-\[\#2f3333\],[data-theme] .bg-\[\#343838\],[data-theme] input.bg-\[\#464949\],[data-theme] .bg-white\/4,[data-theme] .bg-white\/5,[data-theme] .bg-white\/6,[data-theme] .bg-white\/8,[data-theme] .bg-white\/10,[data-theme] .bg-white\/12,[data-theme] .bg-white\/15,[data-theme] .bg-white\/\[0\.03\],[data-theme] .bg-white\/\[0\.035\],[data-theme] .bg-white\/\[0\.04\],[data-theme] .bg-white\/\[0\.05\],[data-theme] .bg-white\/\[0\.06\],[data-theme] .bg-white\/\[0\.08\],[data-theme] .jp-btn {
   background: var(--ds-inset) !important;
   border-color: transparent !important;
   box-shadow: none !important;
@@ -304,12 +284,9 @@
 [data-theme="light"] .text-white\/30 { color: var(--ds-ink-3) !important; }
 [data-theme] .jp-ink { color: var(--ds-ink) !important; }
 [data-theme] .jp-muted { color: var(--ds-ink-3) !important; }
-[data-theme] .jp-track { background: var(--ds-inset-2) !important; }
 
 /* 小标题：中文不加宽字距、不转大写（照搬英文模板的 VOCABULARY 式小标题） */
-[data-theme] .uppercase[class*="tracking-[0."],
-[data-theme] .zoo-tray-title,
-[data-theme] .cf-kick { text-transform: none !important; letter-spacing: .02em !important; }
+[data-theme] .uppercase[class*="tracking-[0."],[data-theme] .zoo-tray-title { text-transform: none !important; letter-spacing: .02em !important; }
 
 /* —————————————————— 6. 控件 —————————————————— */
 [data-theme] .control-cyan {
@@ -545,9 +522,7 @@
 [data-theme] .memory-bubble,
 [data-theme] .study-calendar-tooltip,
 [data-theme] .doodle-pen-idle { background: var(--ds-surface) !important; border-color: var(--ds-line) !important; box-shadow: var(--ds-shadow-lg) !important; }
-[data-theme] .shadow-2xl,
-[data-theme] .shadow-lg,
-[data-theme] .shadow-md { box-shadow: var(--ds-shadow-lg) !important; }
+[data-theme] .shadow-2xl,[data-theme] .shadow-lg { box-shadow: var(--ds-shadow-lg) !important; }
 
 /* 滚动条：原来是一根 8px 的绿色渐变粗条，网页版桌面上永远挂在右边 */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -655,7 +630,6 @@
 /* 疑难辨析卡：白卡，不再是米黄渐变 + 绿描边 */
 [data-theme] .cf-card { border: 1px solid var(--ds-line) !important; background: var(--ds-surface) !important; box-shadow: var(--ds-shadow); }
 [data-theme] .cf-card.is-mastered { background: var(--ds-inset) !important; box-shadow: none; }
-[data-theme] .cf-card-type,
 [data-theme] .cf-card-gloss { color: var(--ds-ink-3); letter-spacing: 0; }
 /* 会员三角里的水豚：贴在「收集日 Pro」上面，靠右 */
 .pro-reading-preview-mascot { display: block; margin: 0 0 4px auto; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .25)); }
@@ -801,7 +775,6 @@
 .yz-card-main small { color: var(--ds-ink-3); font-size: 12px; font-weight: 600; }
 [data-theme] .yz-card-wide .yz-card-select .yz-price { align-self: center; margin: 0; }
 [data-theme] .yz-card-footer { gap: 6px; padding-left: 64px; }
-[data-theme] .yz-card-count { position: static; padding: 3px 9px; background: var(--ds-inset); color: var(--ds-ink-2); font-size: 12px; font-weight: 700; }
 [data-theme] .yz-card-pro { min-height: 26px; padding: 0 10px; border: 0; background: var(--ds-primary-tint); color: var(--ds-primary-ink); font-size: 12px; }
 
 [data-theme] .yz-owned-empty { gap: 6px; padding: 20px 16px; border: 0; background: var(--ds-surface); box-shadow: var(--ds-shadow); color: var(--ds-ink-3); }
@@ -1146,16 +1119,7 @@ button.fin-row:hover { background: var(--ds-inset-2); }
 
 /* WXSS 构建会丢弃组合器后的 :is()，这里逐项列出选择器，确保两端均生效。 */
 /* 输入、选择圈、未填进度：用内描边保留原尺寸，不让低明度差吞掉控件。 */
-[data-theme="dark"] .control-cyan,
-[data-theme="dark"] .control-cyan-search,
-[data-theme="dark"] .cf-search,
-[data-theme="dark"] .kr-search,
-[data-theme="dark"] .wl-search,
-[data-theme="dark"] .ds-progress,
-[data-theme="dark"] .jp-track,
-[data-theme="dark"] .zoo-focus-box,
-[data-theme="dark"] .ds-choice,
-[data-theme="dark"] .ach-summary-bar {
+[data-theme="dark"] .control-cyan,[data-theme="dark"] .control-cyan-search,[data-theme="dark"] .cf-search,[data-theme="dark"] .kr-search,[data-theme="dark"] .wl-search,[data-theme="dark"] .ds-progress,[data-theme="dark"] .zoo-focus-box,[data-theme="dark"] .ds-choice,[data-theme="dark"] .ach-summary-bar {
   box-shadow: inset 0 0 0 1px var(--ds-line-2) !important;
 }
 [data-theme="dark"] .ach-progress::before { box-shadow: inset 0 0 0 1px var(--ds-line-2); }

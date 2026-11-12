@@ -96,6 +96,7 @@ vi.mock("./database", () => ({
 }));
 
 const applyDelta = vi.fn();
+const readSnapshotMark = vi.fn(() => '2026-09-10T00:00:00.000Z');
 const resetDeviceId = vi.fn(() => "new-device");
 vi.mock("./sync/schema", () => ({
   ensureSyncSchema: () => undefined,
@@ -108,7 +109,7 @@ vi.mock("./local-delta", () => ({
   currentMark: () => "2026-09-10T00:00:00.000Z",
   deltaRowCount: (delta: { rows?: Record<string, unknown[]>; tombstones?: unknown[] }) =>
     Object.values(delta?.rows ?? {}).reduce((sum, list) => sum + list.length, 0) + (delta?.tombstones?.length ?? 0),
-  readSnapshotMark: () => "2026-09-10T00:00:00.000Z",
+  readSnapshotMark: () => readSnapshotMark(),
   stampSnapshotMark: () => undefined
 }));
 
@@ -156,6 +157,7 @@ const installIndexedDb = () => {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  readSnapshotMark.mockReturnValue('2026-09-10T00:00:00.000Z');
   directories.clear();
   directories.add('/wx-user');
   vi.stubGlobal('wx', fakeWx);
@@ -232,6 +234,8 @@ describe("微信文件存储", () => {
 
     vi.resetModules();
     exportDatabase.mockClear();
+    // 新规则也按快照年龄压实；这里明确模拟刚写过整库，保留“小增量不整库导出”的原断言。
+    readSnapshotMark.mockReturnValue(new Date(Date.now() - 60 * 60_000).toISOString());
     setFile("/wx-user/masternihongo/nihongo.delta.json", delta(20));
     const small = await import("./storage");
     expect(await small.loadDatabase()).toBe(true);

@@ -159,9 +159,7 @@
 /* iOS WKWebView(WebKit) 不会在相邻的逐字 <span>/<ruby> 行内盒之间
    自动产生 CJK 断行点，导致长日文标题在真机上不换行、溢出屏幕被裁切
    （Chromium 预览里反而正常）。强制按字符断行，CJK 无副作用。 */
-.jp-serif,
-.jp,
-.jp-text {
+.jp-serif,.jp {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
@@ -732,10 +730,6 @@ body.is-scrolling {
 }
 
 /* 禁用文字选择（卡片操作区域） */
-.no-select {
-  -webkit-user-select: none;
-  user-select: none;
-}
 
 /* 卡片样式 - 浅色果冻 */
 .card {
@@ -1268,14 +1262,9 @@ main .kanji-variant-mark {
    -apple-system,iOS 上落进 PingFang SC 出中文字形。三个类共用同一套栈。
    栈里补了 Android(Noto Sans CJK JP)和 Windows(Yu Gothic/Meiryo)的日文字体,
    网页版在没装日文字体的机器上才不会掉回中文字形。 */
-.jp-text,
 .jp {
   font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP',
     'Noto Sans CJK JP', 'Yu Gothic', 'Meiryo', sans-serif;
-}
-
-.jp-text {
-  line-height: 1.7;
 }
 
 .jp-serif {
@@ -1294,41 +1283,9 @@ main .kanji-variant-mark {
   padding: 2rem;
 }
 
-.word-kanji {
-  font-size: 3rem;
-  font-weight: 600;
-  margin-bottom: 0.5rem;
-  color: var(--color-text-primary);
-  text-shadow: 0 2px 8px rgba(143, 203, 94, 0.1);
-}
-
-.word-kana {
-  font-size: 1.5rem;
-  color: var(--color-text-secondary);
-  margin-bottom: 1rem;
-}
-
-.word-meaning {
-  font-size: 1.125rem;
-  color: var(--color-text-muted);
-  line-height: 1.6;
-}
-
 /* 答案按钮组 */
-.answer-buttons {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-  width: 100%;
-  max-width: 500px;
-  padding: 0 1rem;
-}
 
 @media (max-width: 640px) {
-  .answer-buttons {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* 进度条 - 果冻效果 */
@@ -1423,15 +1380,8 @@ main .kanji-variant-mark {
 }
 
 /* 底部安全区域占位 */
-.bottom-spacer {
-  height: calc(var(--safe-area-inset-bottom) + 1rem);
-}
 
 /* 滚动容器优化 */
-.scroll-container {
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-}
 
 /* 禁用双击缩放 */
 * {
@@ -1446,17 +1396,6 @@ select {
 
 /* 响应式字体大小 */
 @media (max-width: 640px) {
-  .word-kanji {
-    font-size: 2.5rem;
-  }
-
-  .word-kana {
-    font-size: 1.25rem;
-  }
-
-  .word-meaning {
-    font-size: 1rem;
-  }
 }
 
 /* 高对比度模式支持 */
@@ -1557,7 +1496,7 @@ select {
   box-shadow: 0 8px 22px rgba(150, 110, 55, 0.06) !important;
 }
 
-[data-theme="light"] .bg-zinc-900, [data-theme="light"] .bg-zinc-950, [data-theme="light"] .dark\:bg-zinc-900, [data-theme="light"] .dark\:bg-zinc-950 {
+[data-theme="light"] .bg-zinc-900,[data-theme="light"] .dark\:bg-zinc-900,[data-theme="light"] .dark\:bg-zinc-950 {
   background: rgba(255, 255, 255, 0.92) !important;
 }
 
@@ -1617,56 +1556,11 @@ select {
   --tw-ring-color: rgba(111, 168, 62, 0.26) !important;
 }
 
-[data-theme="light"] .text-white,
-[data-theme="light"] .\!text-white,
-[data-theme="light"] .text-\[\#fff\],
-[data-theme="light"] .text-\[\#f9faf7\],
-[data-theme="light"] .text-zinc-50,
-[data-theme="light"] .text-stone-950,
-[data-theme="light"] .dark\:text-zinc-50,
-[data-theme="light"] .dark\:text-\[\#f4efe4\] {
+[data-theme="light"] .text-white,[data-theme="light"] .\!text-white,[data-theme="light"] .text-\[\#fff\],[data-theme="light"] .text-\[\#f9faf7\],[data-theme="light"] .text-zinc-50,[data-theme="light"] .dark\:text-zinc-50,[data-theme="light"] .dark\:text-\[\#f4efe4\] {
   color: #3A2E22 !important;
 }
 
-[data-theme="light"] .text-white\/95,
-[data-theme="light"] .text-white\/88,
-[data-theme="light"] .text-white\/86,
-[data-theme="light"] .text-white\/85,
-[data-theme="light"] .text-white\/82,
-[data-theme="light"] .text-white\/75,
-[data-theme="light"] .text-white\/90,
-[data-theme="light"] .text-white\/84,
-[data-theme="light"] .text-white\/80,
-[data-theme="light"] .text-white\/78,
-[data-theme="light"] .text-white\/76,
-[data-theme="light"] .text-white\/72,
-[data-theme="light"] .text-white\/70,
-[data-theme="light"] .text-white\/68,
-[data-theme="light"] .text-white\/66,
-[data-theme="light"] .text-white\/56,
-[data-theme="light"] .text-white\/48,
-[data-theme="light"] .text-white\/42,
-[data-theme="light"] .text-white\/65,
-[data-theme="light"] .text-white\/62,
-[data-theme="light"] .text-white\/60,
-[data-theme="light"] .text-white\/58,
-[data-theme="light"] .text-white\/55,
-[data-theme="light"] .text-white\/52,
-[data-theme="light"] .text-white\/50,
-[data-theme="light"] .text-white\/45,
-[data-theme="light"] .text-white\/40,
-[data-theme="light"] .text-white\/35,
-[data-theme="light"] .text-white\/30,
-[data-theme="light"] .text-zinc-200,
-[data-theme="light"] .text-zinc-300,
-[data-theme="light"] .text-zinc-400,
-[data-theme="light"] .text-stone-500,
-[data-theme="light"] .text-stone-600,
-[data-theme="light"] .text-stone-700,
-[data-theme="light"] .text-stone-800,
-[data-theme="light"] .dark\:text-zinc-200,
-[data-theme="light"] .dark\:text-zinc-300,
-[data-theme="light"] .dark\:text-zinc-400 {
+[data-theme="light"] .text-white\/95,[data-theme="light"] .text-white\/88,[data-theme="light"] .text-white\/86,[data-theme="light"] .text-white\/85,[data-theme="light"] .text-white\/82,[data-theme="light"] .text-white\/75,[data-theme="light"] .text-white\/90,[data-theme="light"] .text-white\/84,[data-theme="light"] .text-white\/80,[data-theme="light"] .text-white\/78,[data-theme="light"] .text-white\/76,[data-theme="light"] .text-white\/72,[data-theme="light"] .text-white\/70,[data-theme="light"] .text-white\/68,[data-theme="light"] .text-white\/66,[data-theme="light"] .text-white\/56,[data-theme="light"] .text-white\/48,[data-theme="light"] .text-white\/42,[data-theme="light"] .text-white\/65,[data-theme="light"] .text-white\/62,[data-theme="light"] .text-white\/60,[data-theme="light"] .text-white\/58,[data-theme="light"] .text-white\/55,[data-theme="light"] .text-white\/52,[data-theme="light"] .text-white\/50,[data-theme="light"] .text-white\/45,[data-theme="light"] .text-white\/40,[data-theme="light"] .text-white\/35,[data-theme="light"] .text-white\/30,[data-theme="light"] .text-zinc-200,[data-theme="light"] .text-zinc-300,[data-theme="light"] .text-zinc-400,[data-theme="light"] .text-stone-800,[data-theme="light"] .dark\:text-zinc-200,[data-theme="light"] .dark\:text-zinc-300,[data-theme="light"] .dark\:text-zinc-400 {
   color: #6B5A48 !important;
 }
 
@@ -1719,9 +1613,7 @@ select {
   box-shadow: 0 18px 44px rgba(150, 110, 55, 0.16) !important;
 }
 
-[data-theme="light"] .shadow-2xl,
-[data-theme="light"] .shadow-lg,
-[data-theme="light"] .shadow-md {
+[data-theme="light"] .shadow-2xl,[data-theme="light"] .shadow-lg {
   box-shadow: var(--jelly-shadow-md) !important;
 }
 
@@ -1784,22 +1676,6 @@ select {
   font-weight: 600;
   color: var(--color-text-primary);
   margin-bottom: 0.5rem;
-}
-
-.grammar-level {
-  display: inline-block;
-  padding: 0.25rem 0.75rem;
-  background: linear-gradient(
-    135deg,
-    var(--color-accent) 0%,
-    var(--color-accent-dark) 100%
-  );
-  color: white;
-  border-radius: 20px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  box-shadow: 0 2px 8px rgba(143, 203, 94, 0.3),
-              inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
 @keyframes rotate {

@@ -16,6 +16,7 @@ vi.mock("./database", () => ({ getDatabase: () => db, importDatabase: vi.fn() })
 vi.mock("./storage", () => ({
   loadDatabase: async () => true, getLocalDataRevision: () => 0,
   registerPersistenceLifecycle: vi.fn(), saveDatabase: vi.fn(),
+  replayDeferredDelta: async () => undefined,
   requestFullSnapshot: () => fullSnapshot(), scheduleSave: vi.fn()
 }));
 vi.mock("../../../wechat-miniprogram/src/config", () => ({ default: {} }));

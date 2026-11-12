@@ -2,7 +2,7 @@ import config from '../../../wechat-miniprogram/src/config';
 import { downloadFile, readCompressedFile, readFile, removeFile } from '../../../wechat-miniprogram/src/runtime/wx-promise';
 import { ensureJlptCollocationContent, ensureUserTables } from '../../../frontend/src/lib/study-core';
 import { getDatabase, importDatabase } from '../../../frontend/src/lib/database';
-import { getLocalDataRevision, loadDatabase, registerPersistenceLifecycle, saveDatabase } from '../../../frontend/src/lib/storage';
+import { getLocalDataRevision, loadDatabase, registerPersistenceLifecycle, replayDeferredDelta, saveDatabase } from '../../../frontend/src/lib/storage';
 import { ensureSyncSchema } from '../../../frontend/src/lib/sync/schema';
 import { perfTime, perfTimeAsync, recordStartupMilestone } from '../../../frontend/src/lib/perf-marks';
 
@@ -73,6 +73,7 @@ export async function ensureDatabase(observer?: StartupObserver) {
     started = Date.now();
     perfTime('启动 · 同步结构', ensureSyncSchema);
     observer?.onStage?.('sync-schema', elapsed(started));
+    await replayDeferredDelta();
     await perfTimeAsync('启动 · 固定搭配内容迁移', ensureJlptCollocationContent);
     registerPersistenceLifecycle();
     if (!restored) {

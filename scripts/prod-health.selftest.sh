@@ -160,6 +160,39 @@ assert 'PAYLOAD_MUST_NOT_APPEAR' not in payments
 print('OK SQL: cloud/login time zones and 3d/14d boundaries, feedback cursor/200 characters, payments/refunds/expiry/grace/gift/sandbox, 50 KiB/half boundaries, failure kinds')
 PY
 
+# 增量告警沿服务端已允许的 error kind，用单独夹具验证前缀与 24h 边界，不改变上面的历史断言。
+python3 - "$scratch" "$now" <<'PY'
+import pathlib, sqlite3, sys
+path, now = pathlib.Path(sys.argv[1]), int(sys.argv[2])
+source = sqlite3.connect(path / 'empty.sqlite')
+db = sqlite3.connect(path / 'delta.sqlite')
+source.backup(db)
+source.close()
+prefixes = ['delta-lost:read', 'delta-lost:parse', 'delta-lost:mark', 'delta-lost:apply', 'delta-lost:table',
+            'delta-rescued', 'delta-rescue:read', 'delta-rescue:apply', 'delta-rescue:save', 'delta-rescue:rename']
+for index, prefix in enumerate(prefixes):
+    db.execute('INSERT INTO feedback_reports(id,created_at,kind,message,platform,app_version,route,client_hash) VALUES(?,?,?,?,?,?,?,?)',
+               (str(index), now - 86400 if index == 0 else now - 1, 'error', prefix + ' rows=3', 'weapp', 'test', '', 'fixture'))
+for name, at, kind, message in [('old', now - 86401, 'error', 'delta-lost:read rows=1'),
+                                ('future', now, 'error', 'delta-rescued rows=2'),
+                                ('wrong-kind', now - 1, 'feedback', 'delta-lost:read rows=3'),
+                                ('wrong-prefix', now - 1, 'error', 'delta-lost:read-other rows=4')]:
+    db.execute('INSERT INTO feedback_reports(id,created_at,kind,message,platform,app_version,route,client_hash) VALUES(?,?,?,?,?,?,?,?)',
+               (name, at, kind, message, 'weapp', 'test', '', 'fixture'))
+db.commit()
+db.close()
+PY
+sqlite3 -bail -readonly "$scratch/delta.sqlite" < "$scratch/checks.sql" > "$scratch/delta.out"
+python3 - "$scratch/delta.out" <<'PY'
+import pathlib, sys
+result = pathlib.Path(sys.argv[1]).read_text()
+assert 'WARN 客户端失败 — 10 次/24h' in result
+for prefix in ['delta-lost:read', 'delta-lost:parse', 'delta-lost:mark', 'delta-lost:apply', 'delta-lost:table',
+               'delta-rescued', 'delta-rescue:read', 'delta-rescue:apply', 'delta-rescue:save', 'delta-rescue:rename']:
+    assert '  ' + prefix + '=1' in result, result
+print('OK delta prefixes: existing CHECK, exact prefixes, 24h boundaries and read-only aggregation')
+PY
+
 # 所有生产 SSH/HTTP/系统工具都被替换；ssh 收到的真实脚本在本机执行同一份只读 SQL。
 mkdir "$scratch/bin"
 cat > "$scratch/bin/mock" <<'SH'
@@ -299,7 +332,7 @@ run_case 1 detail-cap 'WARN 云备份 — 25 个'
 python3 - "$scratch" <<'PY'
 import pathlib, sys
 for output in pathlib.Path(sys.argv[1]).glob('*.out'):
-    if output.name in ('sql.out', 'empty.out', 'payments.out'):
+    if output.name in ('sql.out', 'empty.out', 'payments.out', 'delta.out'):
         continue
     count = 0
     for line in output.read_text().splitlines():

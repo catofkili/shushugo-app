@@ -63,7 +63,7 @@ export interface LocalDelta {
   tombstones: DbRow[];
 }
 
-const quote = (value: string): string => `"${value.replace(/"/g, '""')}"`;
+export const quote = (value: string): string => `"${value.replace(/"/g, '""')}"`;
 
 /**
  * 一次问清楚有哪些表。逐张表去 sqlite_master 里问的话,收一次增量要问 34 遍,
@@ -124,15 +124,15 @@ export const deltaRowCount = (delta: LocalDelta): number =>
 // 回放里同一条 SQL 会跑成千上万次（一张表的每一行都是同一句 INSERT OR REPLACE），用 statementCache 复用。
 type StatementCache = ReturnType<typeof statementCache>;
 
+export const deltaRowWithUid = (entry: SyncedTable, row: DbRow): DbRow =>
+  entry.strategy === "append" && !String(row.sync_uid ?? "")
+    ? { ...row, sync_uid: `${String(row.sync_origin_device ?? "legacy")}:${String(row.id ?? "")}` }
+    : row;
+
 const upsert = (cache: StatementCache, entry: SyncedTable, row: DbRow, columns: Set<string>): void => {
   // 旧版增量可能在 sync_uid 列加入前生成。回放时触发器被压住，不能指望
   // SQLite 替它补身份；用旧行 id 加来源造稳定键，避免留下 NULL 事件。
-  if (entry.strategy === "append" && !String(row.sync_uid ?? "")) {
-    row = {
-      ...row,
-      sync_uid: `${String(row.sync_origin_device ?? "legacy")}:${String(row.id ?? "")}`
-    };
-  }
+  row = deltaRowWithUid(entry, row);
   const names = Object.keys(row).filter((name) => columns.has(name));
   if (!names.length) return;
   cache.run(
@@ -176,7 +176,7 @@ const applyTombstone = (stone: DbRow, tables: Set<string>): void => {
  * 会留下一份「放了一半」的库:前面的行已经生效、后面的没有,而启动代码只在控制台
  * 警告一句「已按快照那一刻启动」。要么整条放进去,要么整条不放。
  */
-export const applyDelta = (delta: LocalDelta): void => {
+export const applyDelta = (delta: LocalDelta): LocalDelta | null => {
   ensureSyncSchema();
   beginSyncApply();
   const db = getDatabase();
@@ -184,6 +184,11 @@ export const applyDelta = (delta: LocalDelta): void => {
   db.run("BEGIN TRANSACTION");
   try {
     const tables = tableNames();
+    // 回放早于用户表迁移。缺表的行和墓碑留给建表后再放，不能在下一次落盘时消失。
+    const deferred: LocalDelta = { ...delta, rows: { ...delta.rows }, tombstones: [] };
+    for (const stone of delta.tombstones) {
+      if (!tables.has(String(stone.table_name))) deferred.tombstones.push(stone);
+    }
     for (const stone of delta.tombstones) applyTombstone(stone, tables);
     for (const entry of SYNCED_TABLES) {
       const incoming = delta.rows[entry.table];
@@ -196,8 +201,10 @@ export const applyDelta = (delta: LocalDelta): void => {
       for (const name of missing) db.run(`ALTER TABLE ${quote(entry.table)} ADD COLUMN ${quote(name)}`);
       const columns = missing.length ? columnsOf(entry.table) : known;
       for (const row of incoming) upsert(cache, entry, row, columns);
+      delete deferred.rows[entry.table];
     }
     db.run("COMMIT");
+    return deltaRowCount(deferred) ? deferred : null;
   } catch (error) {
     db.run("ROLLBACK");
     throw error;

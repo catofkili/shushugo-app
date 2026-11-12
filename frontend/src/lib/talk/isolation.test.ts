@@ -11,6 +11,8 @@ const allowed = (file: string): boolean => (
   file.startsWith(`${talkDirectory}${sep}`)
   || file === resolve(root, "frontend/src/pages/TalkPage.tsx")
   || file === resolve(root, "frontend/src/routes/talk.tsx")
+  // 另存增量救回必须复用已有重放；下面单独限制为异步 schedule 引用，不放开其它学习入口。
+  || file === resolve(root, "frontend/src/lib/delta-rescue.ts")
   || file.startsWith(`${resolve(root, "taro-spike-2/src/study/talk")}${sep}`)
 );
 
@@ -49,11 +51,26 @@ const sourceFiles = (directory: string): string[] => readdirSync(directory, { wi
 });
 
 describe("开口练习与其它学习功能隔离", () => {
-  it("网页和 Taro 只有指定页面或 talk 内部能引用数据层", () => {
+  it("网页和 Taro 只有指定页面、历史救回或 talk 内部能引用数据层", () => {
     const violations = ["frontend/src", "taro-spike-2/src"].flatMap((directory) => sourceFiles(resolve(root, directory)))
       .filter((file) => !allowed(file))
       .flatMap((file) => talkReferences(readFileSync(file, "utf8"), file).map((reference) => `${file}: ${reference}`));
     expect(violations).toEqual([]);
+  });
+
+  it("历史救回只允许异步引用现有重放，不静态引入开口模块", () => {
+    const file = resolve(root, "frontend/src/lib/delta-rescue.ts");
+    const source = readFileSync(file, "utf8");
+    expect(talkReferences(source, file)).toEqual(["./talk/schedule"]);
+    const parsed = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+    const dynamic: string[] = [];
+    const visit = (node: ts.Node) => {
+      if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword
+        && ts.isStringLiteralLike(node.arguments[0])) dynamic.push(node.arguments[0].text);
+      ts.forEachChild(node, visit);
+    };
+    visit(parsed);
+    expect(dynamic).toContain("./talk/schedule");
   });
 
   it("识别相对路径归一化、直接导入子模块及各种引用语法", () => {
@@ -85,7 +102,7 @@ describe("开口练习与其它学习功能隔离", () => {
   });
 
   it("允许名单只放行指定路径", () => {
-    const permitted = ["frontend/src/lib/talk/cards.ts", "frontend/src/pages/TalkPage.tsx", "frontend/src/routes/talk.tsx", "taro-spike-2/src/study/talk/index.tsx"];
+    const permitted = ["frontend/src/lib/talk/cards.ts", "frontend/src/pages/TalkPage.tsx", "frontend/src/routes/talk.tsx", "frontend/src/lib/delta-rescue.ts", "taro-spike-2/src/study/talk/index.tsx"];
     const forbidden = ["frontend/src/lib/cards.ts", "frontend/src/pages/TalkPage.test.tsx", "frontend/src/routes/index.ts", "taro-spike-2/src/study/talk-other/index.tsx"];
     expect(permitted.every((file) => allowed(resolve(root, file)))).toBe(true);
     expect(forbidden.some((file) => allowed(resolve(root, file)))).toBe(false);

@@ -68,8 +68,11 @@ const DB_FILE_PREV = 'masternihongo/nihongo.db.prev';
 // 所以不需要序号、不需要排序、也不会出现「回放了一半」的中间态。
 const DB_FILE_DELTA = 'masternihongo/nihongo.delta.json';
 const DB_FILE_DELTA_TMP = 'masternihongo/nihongo.delta.json.tmp';
-// 回放失败的那一份,另存备查(见 stashFailedDelta),启动时不读它。
-const DB_FILE_DELTA_FAILED = 'masternihongo/nihongo.delta.failed.json';
+// 未完整回放前，旧文件必须先改名保全，整库保存也不能绕过这道保护。
+let deltaNeedsProtection = false;
+let deltaNeedsSnapshot = false;
+let deferredDeltas: LocalDelta[] = [];
+let deferredDatabase: object | null = null;
 
 // 浏览器端不能把整份 SQLite 数据库存进 localStorage：它有严格的容量限制，
 // 大一点的个人学习库会在“恢复备份”时写入失败。IndexedDB 专门用于二进制数据。
@@ -114,7 +117,7 @@ const requireBrowserWriter = (): Promise<void> => {
 
 const isNativeFileStorage = () => Capacitor.isNativePlatform() || Capacitor.getPlatform?.() === 'wechat';
 
-const openBrowserDatabase = (): Promise<IDBDatabase> => new Promise((resolve, reject) => {
+export const openBrowserDatabase = (): Promise<IDBDatabase> => new Promise((resolve, reject) => {
   const request = indexedDB.open(BROWSER_DB_NAME, 1);
   request.onupgradeneeded = () => {
     if (!request.result.objectStoreNames.contains(BROWSER_DB_STORE)) {
@@ -267,21 +270,53 @@ const saveDeltaRecord = async (json: string): Promise<void> => {
   browserDb.close();
 };
 
-const readDeltaRecord = async (): Promise<string | null> => {
+/** 只有成功枚举才能证明不存在；枚举失败不许变成空列表。 */
+export const listDeltaFiles = async (): Promise<string[]> => {
   if (isNativeFileStorage()) {
-    // ⚠️ tmp 也要读。写增量是 write tmp → delete delta → rename tmp→delta:
-    // 在 delete 之后、rename 之前被杀掉的话,**完整的新增量只剩 tmp 那一份**,
-    // 只认 delta 等于把它扔了。半份 tmp(writeFile 途中被杀)解析不出 JSON,
-    // 由 replayDeltaRecord 的 catch 丢掉,所以多读这一个候选是安全的。
-    for (const path of [DB_FILE_DELTA, DB_FILE_DELTA_TMP]) {
-      try {
-        const { data } = await Filesystem.readFile({ path, directory: DB_DIRECTORY, encoding: Encoding.UTF8 });
-        if (typeof data === 'string' && data) return data;
-      } catch {
-        continue;
+    const root = await Filesystem.readdir({ path: '', directory: DB_DIRECTORY });
+    if (!root.files.some(file => file.name === 'masternihongo')) return [];
+    const { files } = await Filesystem.readdir({ path: 'masternihongo', directory: DB_DIRECTORY });
+    return files.map(file => `masternihongo/${file.name}`);
+  }
+  const browserDb = await openBrowserDatabase();
+  try {
+    return await new Promise<string[]>((resolve, reject) => {
+      const request = browserDb.transaction(BROWSER_DB_STORE, 'readonly').objectStore(BROWSER_DB_STORE).getAllKeys();
+      request.onsuccess = () => resolve(request.result.map(String));
+      request.onerror = () => reject(request.error);
+    });
+  } finally { browserDb.close(); }
+};
+
+export const isFailedDeltaFile = (name: string): boolean =>
+  /^(masternihongo\/nihongo\.delta\.failed(?:-\d+)?\.json|recovery-failed-delta(?:-\d+)?)$/.test(name);
+
+const readDeltaRecord = async (): Promise<Array<{ tmp: boolean; raw: string }>> => {
+  if (isNativeFileStorage()) {
+    let paths: string[] = [];
+    // 目录短暂不可读也重试；仍失败时由调用方保全并阻止覆盖。
+    for (let attempt = 0; ; attempt++) {
+      try { paths = await listDeltaFiles(); break; } catch (error) {
+        if (attempt === 2) throw error;
+        await new Promise(resolve => setTimeout(resolve, 250));
       }
     }
-    return null;
+    const records: Array<{ tmp: boolean; raw: string }> = [];
+    // 两份都检查：main 尚在时 tmp 也可能带着更新的记录，不能读到 main 就早退。
+    for (const path of [DB_FILE_DELTA, DB_FILE_DELTA_TMP].filter(path => paths.includes(path))) {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const { data } = await Filesystem.readFile({ path, directory: DB_DIRECTORY, encoding: Encoding.UTF8 });
+          if (typeof data !== 'string' || !data) throw new Error('增量文件为空');
+          records.push({ tmp: path === DB_FILE_DELTA_TMP, raw: data });
+          break;
+        } catch (error) {
+          if (attempt === 2) throw error;
+          await new Promise(resolve => setTimeout(resolve, 250));
+        }
+      }
+    }
+    return records;
   }
   const browserDb = await openBrowserDatabase();
   const value = await new Promise<unknown>((resolve, reject) => {
@@ -290,7 +325,9 @@ const readDeltaRecord = async (): Promise<string | null> => {
     request.onerror = () => reject(request.error);
   });
   browserDb.close();
-  return typeof value === 'string' ? value : null;
+  if (value === undefined) return [];
+  if (typeof value !== 'string' || !value) throw new Error('增量格式无效');
+  return [{ tmp: false, raw: value }];
 };
 
 const removeDeltaRecord = async (): Promise<void> => {
@@ -316,51 +353,131 @@ const removeDeltaRecord = async (): Promise<void> => {
  * 放上去等于拿旧值盖掉新值。正常情况下整库落盘之后就把增量删了,这条是兜底
  * (比如删增量那一步没跑完就被杀掉)。
  *
- * ⚠️ 坏掉的增量不许拖垮启动:解析不了就丢掉,大不了回到快照那一刻。
+ * ⚠️ 坏掉的增量不许拖垮启动，也不许被下一次落盘覆盖：先改名保全，再按快照启动。
  */
 const replayDeltaRecord = async (): Promise<number> => {
+  let reason = 'read';
+  let count = 0;
   try {
-    const raw = await readDeltaRecord();
-    if (!raw) return 0;
-    const delta = JSON.parse(raw) as LocalDelta;
-    if (!delta?.to || delta.to <= readSnapshotMark()) return 0;
-    applyDelta(delta);
+    const records = await readDeltaRecord();
+    if (!records.length) return 0;
+    reason = 'parse';
+    const deltas: LocalDelta[] = [];
+    for (const { tmp, raw } of records) {
+      try {
+        const delta = JSON.parse(raw) as LocalDelta;
+        if (!delta?.to || !delta.rows || !Array.isArray(delta.tombstones)
+          || Object.values(delta.rows).some(rows => !Array.isArray(rows))) throw new Error('增量格式无效');
+        deltas.push(delta);
+      } catch (error) {
+        // 半截 tmp（writeFile 途中被杀）是「写 tmp → 删 delta → 改名」的正常残留：
+        // 正式增量读得出来时它不算事故，照旧只用正式那份。只剩 tmp 且解析不了才按失败保全。
+        if (!tmp || !deltas.length) throw error;
+      }
+    }
+    // ⚠️ `to <= 水位线` 的那份不回放（它比快照旧，放上去是拿旧值盖新值），但也不许再被下一次落盘覆盖：
+    // 正常成因是「整库写完、删增量之前被杀」，内容已在快照里；时钟回拨过则里面可能有快照没有的行。
+    // 两种情况分不出来，所以安静地改名保全，交给 delta-rescue 只补不盖地并一次——不亮横幅，真补回了行才上报。
+    const mark = readSnapshotMark();
+    const fresh = deltas.filter(delta => delta.to > mark);
+    const stale = deltas.some(delta => delta.to <= mark && deltaRowCount(delta) > 0);
+    count = fresh.reduce((sum, delta) => sum + deltaRowCount(delta), 0);
+    reason = 'apply';
+    for (const delta of fresh) {
+      const deferred = applyDelta(delta);
+      if (deferred) {
+        deferredDeltas.push(deferred);
+        deferredDatabase = safeDatabase();
+        deltaNeedsProtection = deltaNeedsSnapshot = true;
+      }
+    }
+    if (stale) {
+      deltaNeedsProtection = deltaNeedsSnapshot = true;
+      requestFullSnapshot();
+      await stashFailedDelta().catch(() => undefined);
+    }
     // word_study_time_by_device 是同步/增量的明细表，而统计读取旧的日汇总表。
     // 增量回放也必须重建派生汇总，否则重启后明细在、统计却少算。
     rebuildStudyTimeAggregate();
     console.log('✅ 本机增量已回放');
-    return deltaRowCount(delta);
+    return count;
   } catch (error) {
     // 回放本身是原子的(applyDelta 自带事务),失败时库还停在快照那一刻。
     // 但那份增量里的改动就此没人认领了,所以**原样留一份**再走 —— 下一次落盘
     // 会把 delta 覆盖掉,不另存的话它连查都没得查。
-    await stashFailedDelta().catch(() => undefined);
+    await failDelta(reason, count);
     console.error('[storage] 本机增量回放失败,已按快照那一刻启动(增量已另存):', error);
-    recoveryFailed = true;
-    notifyPersistenceError();
     return 0;
   }
 };
 
-/** 回放失败的增量原样另存一份,不参与下次启动。 */
+/** 失败路径共用一次保护；保全失败时禁止后续整库/增量覆盖旧文件，下次保存再试。 */
 const stashFailedDelta = async (): Promise<void> => {
-  const raw = await readDeltaRecord();
-  if (!raw) return;
-  if (isNativeFileStorage()) {
-    await Filesystem.writeFile({
-      path: DB_FILE_DELTA_FAILED, data: raw, directory: DB_DIRECTORY, encoding: Encoding.UTF8, recursive: true
-    });
-    return;
-  }
-  const browserDb = await openBrowserDatabase();
-  await new Promise<void>((resolve, reject) => {
-    const transaction = browserDb.transaction(BROWSER_DB_STORE, 'readwrite');
-    transaction.objectStore(BROWSER_DB_STORE).put(raw, `${BROWSER_RECOVERY_KEY_PREFIX}failed-delta`);
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error ?? new Error('Unable to stash failed delta'));
-  });
-  browserDb.close();
+  await (await import(/* webpackMode: "lazy", webpackChunkName: "lazy/delta-rescue" */ './delta-rescue')).preserveFailedDelta();
+  deltaNeedsProtection = false;
 };
+
+const reportedDeltaIssues = new Set<string>();
+export async function reportDeltaIssue(prefix: string, rows: number): Promise<void> {
+  if (reportedDeltaIssues.has(prefix)) return;
+  reportedDeltaIssues.add(prefix);
+  // 只传固定错误类别及行数，不转发可能带 SQL 绑定值/学习内容的原始 Error。
+  try {
+    const { getAutoSendErrors, emitReportCandidate } = await import('./feedback');
+    const message = `${prefix} rows=${rows}`;
+    const diagnostics = {
+      appVersion: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '',
+      platform: isWechatFileStorage() ? 'wechat' as const : Capacitor.isNativePlatform() ? 'ios' as const : 'web' as const,
+      system: { name: '', version: '' }, route: '', recentErrors: [], perfMarks: [], recentRoutes: [], lastOperation: ''
+    };
+    if (getAutoSendErrors()) {
+      await (await import('./sync-api')).postFeedbackReport({ kind: 'error', message,
+        platform: diagnostics.platform, app_version: diagnostics.appVersion, route: '' });
+    } else emitReportCandidate({ kind: 'error', message, diagnostics });
+  } catch { /* 上报失败不影响保全或启动。 */ }
+}
+
+const failDelta = async (reason: string, count: number): Promise<void> => {
+  deltaNeedsProtection = deltaNeedsSnapshot = recoveryFailed = true;
+  requestFullSnapshot();
+  notifyPersistenceError();
+  reportDeltaIssue(`delta-lost:${reason}`, count);
+  await stashFailedDelta().catch(() => undefined);
+};
+
+/** 整库不在也不能让首次保存覆盖仍在的增量；先保全，建表后按历史文件救回。 */
+const protectOrphanDelta = async (): Promise<void> => {
+  try { if (!(await readDeltaRecord()).length) return; } catch { /* 读不出仍须保全。 */ }
+  await failDelta('read', 0);
+};
+
+/** 两端都在用户表和同步结构就绪后调用；这里同时处理历史另存文件。 */
+export async function replayDeferredDelta(): Promise<void> {
+  await enqueueWrite(async () => {
+    if (!deferredDeltas.length) return;
+    try {
+      if (deferredDatabase !== safeDatabase()) throw new Error('增量所属数据库已更换');
+      for (const delta of deferredDeltas) {
+        if (applyDelta(delta)) throw new Error('建表后仍有无法回放的表');
+      }
+      rebuildStudyTimeAggregate();
+      deferredDeltas = [];
+      deltaNeedsProtection = false;
+      requestFullSnapshot();
+    } catch {
+      await failDelta('table', deferredDeltas.reduce((sum, delta) => sum + deltaRowCount(delta), 0));
+      deferredDeltas = [];
+    }
+  });
+  try {
+    const files = (await listDeltaFiles()).filter(isFailedDeltaFile);
+    if (files.length) {
+      await (await import(/* webpackMode: "lazy", webpackChunkName: "lazy/delta-rescue" */ './delta-rescue')).rescueFailedDeltas(files);
+    }
+  } catch {
+    reportDeltaIssue('delta-rescue:read', 0);
+  }
+}
 
 const bytesToBase64 = (data: Uint8Array): string => {
   let binary = "";
@@ -622,6 +739,9 @@ async function saveDatabaseNowUnlocked(options: { notifyCloud?: boolean } = {}):
   const snapshotGenerationAtStart = snapshotGeneration;
   const exportedDb = safeDatabase();
   try {
+    // ⚠️ 保全失败（改名出错、异步块加载不了）不许堵死保存——否则这一整次学习都落不了盘。
+    // 整库照常写；只要保护标志还在，下面就不删增量，needsFullSnapshot 也一直为真（不会去写新增量覆盖它）。
+    if (deltaNeedsProtection) await stashFailedDelta().catch(() => undefined);
     // 水位线写进库里再导出 —— 这样快照自带「我是哪一刻的」,不用另存一个 mark 文件,
     // 也就不会出现「mark 写成功了快照没写成功」这种对不上的中间态。
     try {
@@ -648,10 +768,11 @@ async function saveDatabaseNowUnlocked(options: { notifyCloud?: boolean } = {}):
     // pendingSave 得留着,否则退到后台时 flushPendingSave 会以为没东西要写。
     if (localDataRevision === revisionAtStart) pendingSave = false;
     // ⚠️ 顺序不能反:快照写成功了才删增量。反过来的话,中间被杀掉就两头空。
-    await removeDeltaRecord().catch(() => undefined);
+    if (!deltaNeedsProtection) await removeDeltaRecord().catch(() => undefined);
     // 写盘期间的新内容快照请求不能被旧导出确认；换库也必须重新完整保存。
     if (snapshotGeneration === snapshotGenerationAtStart) snapshotDb = exportedDb;
     snapshotAt = Date.now();
+    if (!deferredDeltas.length && !deltaNeedsProtection) deltaNeedsSnapshot = false;
 
     console.log('✅ Database saved to local storage');
     notifyPersistenceOk();
@@ -675,15 +796,10 @@ export async function loadDatabase(): Promise<boolean> {
   await requireBrowserWriter();
   try {
     if (isNativeFileStorage()) {
-      if (await loadFileDatabase()) {
+      if (await loadFileDatabase() || await loadLegacyWechatDatabase()) {
         const replayed = await perfTimeAsync('启动 · 增量回放', replayDeltaRecord);
         markSnapshotLoaded();
         compactIfLarge(replayed);
-        return true;
-      }
-
-      if (await loadLegacyWechatDatabase()) {
-        markSnapshotLoaded();
         return true;
       }
 
@@ -694,10 +810,13 @@ export async function loadDatabase(): Promise<boolean> {
         await saveFileDatabase(legacy);
         await removeChunkedDatabase();
         await Preferences.remove({ key: DB_KEY });
+        compactIfLarge(await replayDeltaRecord());
+        markSnapshotLoaded();
         console.log('✅ Database migrated from Preferences to Filesystem');
         return true;
       }
       console.log('No saved database found');
+      await protectOrphanDelta();
       return false;
     }
 
@@ -727,6 +846,7 @@ export async function loadDatabase(): Promise<boolean> {
     const value = await loadLegacyBase64();
     if (!value) {
       console.log('No saved database found');
+      await protectOrphanDelta();
       return false;
     }
 
@@ -735,6 +855,8 @@ export async function loadDatabase(): Promise<boolean> {
     await saveBrowserDatabase(legacyData);
     await removeChunkedDatabase();
     await Preferences.remove({ key: DB_KEY });
+    compactIfLarge(await replayDeltaRecord());
+    markSnapshotLoaded();
     console.log('✅ Database migrated from local storage to IndexedDB');
     return true;
   } catch (error) {
@@ -771,6 +893,7 @@ export async function clearStorage(): Promise<void> {
     // 增量必须跟着一起清:留着的话下次启动会把它回放到刚重建的出厂库上,
     // 「清除数据」就成了「清一半」。
     await removeDeltaRecord().catch(() => undefined);
+    await (await import(/* webpackMode: "lazy", webpackChunkName: "lazy/delta-rescue" */ './delta-rescue')).clearDeltaArchives();
     await removeChunkedDatabase();
     if (isNativeFileStorage()) {
       await deleteFileIfExists(DB_FILE_MAIN);
@@ -780,6 +903,8 @@ export async function clearStorage(): Promise<void> {
       await clearBrowserDatabase();
     }
     snapshotDb = null;
+    deferredDeltas = [];
+    deltaNeedsProtection = deltaNeedsSnapshot = false;
     // 存储清除成功后才解除账号绑定；清除失败时保留归属，避免残留数据被
     // 下一位登录用户误当成自己的库。
     await Preferences.remove({ key: LOCAL_SYNC_OWNER_KEY });
@@ -830,7 +955,8 @@ const deltaRowLimit = (): number => (Capacitor.getPlatform?.() === 'wechat' ? 2_
 const REPLAY_COMPACT_ROWS = 300;
 const REPLAY_COMPACT_DELAY_MS = 8_000;
 const compactIfLarge = (replayedRows: number): void => {
-  if (replayedRows <= REPLAY_COMPACT_ROWS) return;
+  if (replayedRows <= REPLAY_COMPACT_ROWS
+    && !(replayedRows > 0 && Date.now() - Date.parse(readSnapshotMark()) > 24 * 60 * 60_000)) return;
   // 不算一次本地改动：不抬 revision、不通知云同步（和小程序首装那次 first-save 同一种写法）。
   setTimeout(() => {
     void saveDatabase({ notifyCloud: false }).catch((error) => console.warn('[storage] 启动后整库压实失败，下次启动再试:', error));
@@ -855,7 +981,7 @@ const safeDatabase = (): object | null => {
  * 快照上,重启后是一份两边拼起来的假数据。换库之后第一次落盘一律整库。
  */
 const needsFullSnapshot = (): boolean =>
-  snapshotDb === null
+  deltaNeedsSnapshot || deferredDeltas.length > 0 || snapshotDb === null
   || snapshotDb !== safeDatabase()
   || Date.now() - snapshotAt > FULL_SNAPSHOT_INTERVAL_MS;
 

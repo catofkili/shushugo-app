@@ -2,55 +2,55 @@
   "maxBytes": 1900000,
   "packages": {
     "main": {
-      "bytes": 1899722,
+      "bytes": 1899850,
       "passes": true
     },
     "study": {
-      "bytes": 1393690,
+      "bytes": 1617348,
       "passes": true
     },
     "account": {
-      "bytes": 329471,
+      "bytes": 329551,
       "passes": true
     },
     "content-pages": {
-      "bytes": 1178066,
+      "bytes": 1177770,
       "passes": true
     },
     "features": {
-      "bytes": 591063,
+      "bytes": 591062,
       "passes": true
     },
     "content": {
-      "bytes": 1640667,
+      "bytes": 1640666,
       "passes": true
     },
     "grammar-foundation": {
-      "bytes": 663544,
+      "bytes": 663543,
       "passes": true
     },
     "grammar-advanced": {
-      "bytes": 531416,
+      "bytes": 531415,
       "passes": true
     },
     "grammar-pages": {
-      "bytes": 312419,
+      "bytes": 312460,
       "passes": true
     },
     "core": {
-      "bytes": 279122,
+      "bytes": 279123,
       "passes": true
     },
     "lazy": {
-      "bytes": 1139435,
+      "bytes": 1153169,
       "passes": true
     },
     "jlpt-bank": {
-      "bytes": 764685,
+      "bytes": 764680,
       "passes": true
     },
     "jlpt-bank-2": {
-      "bytes": 585414,
+      "bytes": 585413,
       "passes": true
     }
   },
@@ -1840,11 +1840,11 @@
     },
     {
       "source": "frontend/src/app.css",
-      "bytes": 141139
+      "bytes": 135134
     },
     {
       "source": "frontend/src/styles.css",
-      "bytes": 131063
+      "bytes": 129491
     },
     {
       "source": "frontend/src/lib/sync-api.ts",
@@ -1852,7 +1852,11 @@
     },
     {
       "source": "frontend/src/design.css",
-      "bytes": 99273
+      "bytes": 98900
+    },
+    {
+      "source": "frontend/src/lib/storage.ts",
+      "bytes": 93937
     },
     {
       "source": "taro-spike-2/node_modules/react-reconciler/cjs/react-reconciler.production.min.js",
@@ -1863,16 +1867,12 @@
       "bytes": 91227
     },
     {
-      "source": "frontend/src/lib/storage.ts",
-      "bytes": 90953
-    },
-    {
       "source": "frontend/src/lib/study-core.ts",
       "bytes": 82492
     },
     {
       "source": "taro-spike-2/src/platform/WeappPage.tsx",
-      "bytes": 77168
+      "bytes": 77298
     }
   ],
   "passes": true

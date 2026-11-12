@@ -106,9 +106,14 @@ SELECT CASE WHEN COUNT(*) > 0 THEN 'WARN' ELSE 'OK' END || ' 快照骤缩 — '
 FROM shrunk;
 
 WITH failures AS (
-  SELECT kind, COUNT(*) AS n FROM feedback_reports
+  SELECT CASE WHEN kind = 'error' THEN substr(message, 1, instr(message || ' ', ' ') - 1) ELSE kind END AS kind,
+    COUNT(*) AS n FROM feedback_reports
   WHERE created_at >= $2 - 86400 AND created_at < $2
-    AND kind IN ('persist-fail', 'archive-unreadable', 'sync-fail', 'login-fail') GROUP BY kind
+    AND (kind IN ('persist-fail', 'archive-unreadable', 'sync-fail', 'login-fail')
+      OR (kind = 'error' AND substr(message, 1, instr(message || ' ', ' ') - 1) IN (
+        'delta-lost:read', 'delta-lost:parse', 'delta-lost:mark', 'delta-lost:apply', 'delta-lost:table',
+        'delta-rescued', 'delta-rescue:read', 'delta-rescue:apply', 'delta-rescue:save', 'delta-rescue:rename')))
+  GROUP BY 1
 )
 SELECT CASE WHEN coalesce(SUM(n), 0) > 0 THEN 'WARN' ELSE 'OK' END || ' 客户端失败 — '
   || coalesce(SUM(n), 0) || ' 次/24h；新 kind 尚需迁移，0 不代表设备未出错'

@@ -4,30 +4,21 @@
 .zoo-home{font-family:Inter,"Noto Sans SC","Noto Sans JP",system-ui,sans-serif;color:var(--zoo-ink);display:flex;flex-direction:column;gap:18px;max-width:960px;margin:0 auto}
 
 /* 顶部问候 + 水豚 */
-.zoo-eyebrow{color:var(--zoo-primary-deep);font-family:"Noto Sans JP";font-size:12px;font-weight:800;letter-spacing:1.3px}
 .zoo-streak{display:inline-flex;align-items:center;gap:5px;margin-top:12px;border-radius:20px;background:var(--zoo-orange-soft);padding:6px 13px;color:#B4740A;font-size:13px;font-weight:800;border:1px solid rgba(245,166,35,.35)}
 
 /* 通用卡片 */
 .zoo-card{border:1.5px solid var(--ds-line);border-radius:24px;background:var(--zoo-surface);box-shadow:var(--jelly-shadow-sm);padding:20px}
 
 /* 今日单词卡 */
-.zoo-kicker{color:var(--zoo-primary-deep);font-size:12px;font-weight:800;letter-spacing:1.2px}
 .zoo-mode{flex-shrink:0;border:1px solid color-mix(in srgb, var(--ds-primary) 45%, transparent);border-radius:12px;background:var(--zoo-primary-soft);color:var(--zoo-primary-deep);font-size:13px;font-weight:800;padding:8px 14px;white-space:nowrap}
 .zoo-mode:hover{background:#C4E2A2}
-.zoo-studybar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.zoo-prompt{margin:12px 0;font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:28px;font-weight:800;color:var(--zoo-ink);line-height:1.3}
-.zoo-hidden{margin:22px 0;color:#A99A86;font-size:14px;font-weight:600}
-.zoo-hidden small{display:block;margin-top:5px;font-size:12px;font-weight:500}
 .zoo-reveal{margin-top:22px;border:0;border-radius:16px;background:var(--zoo-primary);padding:13px 26px;color:var(--zoo-on-primary);font-size:14px;font-weight:800;box-shadow:0 6px 16px rgba(111,168,62,.24)}
 .zoo-reveal:hover{background:#8AC85C}
 .zoo-reveal:active{transform:translateY(1px)}
 
 /* 底部两栏 */
-.zoo-bottom{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 
 @media(max-width:640px){
-  .zoo-bottom{grid-template-columns:1fr}
-  .zoo-prompt{font-size:24px}
 }
 
 /* ====================================================================
@@ -41,7 +32,6 @@
 .zoo-pop:active:not(:disabled){transform:translateY(1px) scale(.94);transition-duration:.07s}
 /* 连线卡连错那一下：抖一抖，不弹窗不变红（红是「答案」，抖只是「不是它」） */
 @keyframes zoo-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-.zoo-shake{animation:zoo-shake .3s ease}
 .zoo-pop:disabled{cursor:default}
 
 /* 主按钮悬停光泽 */
@@ -132,7 +122,6 @@
 @keyframes zooCapyTilt{0%,100%{transform:rotate(0)}30%{transform:rotate(-6deg)}62%{transform:rotate(4deg)}}
 
 /* 呼吸感(常驻,每屏最多 1~2 个) */
-.zoo-breathe{animation:zooBreathe 4s ease-in-out infinite}
 @keyframes zooBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
 
 /* ===== 甩卡评分:印章 + 提示 ===== */
@@ -262,23 +251,13 @@
 
 /* ===== 便当网格 ===== */
 /* 分区小标题:把 9 个入口分成「今天 / 我的动物园 / 学习工具 / 进度」几组,而不是一片格子 */
-.zoo-sec{margin:20px 2px 8px;font-size:12px;font-weight:800;letter-spacing:.6px;color:var(--zoo-brown-deep)}
 .zoo-tile{position:relative;overflow:hidden;text-align:left;border:1.5px solid var(--ds-line);border-radius:20px;background:var(--zoo-surface);padding:14px;box-shadow:0 6px 18px rgba(160,120,60,.1);color:var(--zoo-ink);display:flex;flex-direction:column;gap:3px;-webkit-tap-highlight-color:transparent;transition:transform .16s cubic-bezier(.34,1.7,.5,1),box-shadow .22s ease;animation:zooRateIn .34s cubic-bezier(.34,1.56,.64,1) backwards}
 .zoo-tile:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(160,120,60,.16)}
 .zoo-tile:active{transform:translateY(1px) scale(.97);transition-duration:.07s}
 .zoo-tile b{font-size:14px;font-weight:800}
-.zoo-tile-kick{font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--zoo-primary-deep)}
-.zoo-tile-sub{font-size:11px;color:var(--zoo-brown-deep)}
-.zoo-tile-emoji{font-size:24px;line-height:1;margin-bottom:2px}
-.zoo-tile-cta{margin-top:auto;font-size:12px;font-weight:800;color:var(--zoo-primary-deep)}
 .zoo-tile-cta.soft{color:var(--zoo-brown-deep)}
-.zoo-tile-sm{min-height:104px}
-.zoo-tile-bar{margin-top:6px;height:6px;border-radius:8px;background:var(--zoo-primary-soft);overflow:hidden}
 /* 宽度滑过去而不是瞬移:和数字滚动是一件事,让「刚才那一下」看得见。
    省电档跟着 useCountUp 的口径一起停掉,免得两种反馈一个动一个不动。 */
-.zoo-tile-bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--zoo-primary-dark),var(--zoo-primary));transition:width .62s cubic-bezier(.22,.9,.3,1)}
-[data-motion="reduced"] .zoo-tile-bar i{transition:none}
-.zoo-tile-tools{background:var(--zoo-cream-2)}
 
 /* 通栏:今日复习 */
 .zoo-tile-hero{grid-column:1 / -1;flex-direction:row;align-items:center;justify-content:space-between;background:linear-gradient(120deg,#EDF8DE,#DCF0C4);border-color:color-mix(in srgb, var(--ds-primary) 45%, transparent)}
@@ -304,7 +283,6 @@
 [data-theme="dark"] .moment-pop{box-shadow:0 4px 12px rgba(0,0,0,.4)}
 
 /* 通栏:组队 */
-.zoo-tile-team{grid-column:1 / -1;background:linear-gradient(120deg,#FFF4E2,#FFE8C6);border-color:rgba(232,151,28,.4)}
 
 /* ===== 快速学习入口 =====
    外框沿用原来的主页宽度；顶部只把原「今日复习」这一行按 4:1 分成两块。
@@ -423,9 +401,6 @@
 @media(max-width:760px){
   .quick-study-page-shell .quick-study-list{column-count:1}
 }
-
-.zoo-tile-strip{grid-column:1 / -1;flex-direction:row;align-items:center;gap:12px}
-.zoo-tile-strip .zoo-tile-emoji{margin-bottom:0}
 
 /* ===== 进度概览(原工具箱的 ProgressOverviewPanel) ===== */
 .zoo-prog{padding:14px}
@@ -646,8 +621,6 @@
 
 @media(max-width:420px){
   .zoo-tm-plaza-item{gap:8px;padding:11px 12px}
-  .zoo-tm-form-row{grid-template-columns:1fr 1fr}
-  .zoo-tm-form-row label:last-child{grid-column:1/-1}
   .zoo-tm-members li{flex-wrap:wrap}
   .zoo-tm-name{min-width:calc(100% - 44px)}
 }
@@ -656,8 +629,6 @@
    这里保留绿色、木头和柚子作为点缀，但把大面积底色换成低亮度森林夜色。 */
 [data-theme="dark"] .zoo-tile-hero{background:linear-gradient(120deg,#3B5132,#35452E);border-color:rgba(167,215,125,.42)}
 [data-theme="dark"] .zoo-modes-sheet{border-color:rgba(240,179,78,.45)}
-[data-theme="dark"] .zoo-tile-team{background:linear-gradient(120deg,#4A3E2A,#3E3426);border-color:rgba(240,179,78,.45)}
-[data-theme="dark"] .zoo-tile-jlpt{background:linear-gradient(120deg,#2A3E45,#243539);border-color:color-mix(in srgb, var(--ds-primary) 45%, transparent)}
 [data-theme="dark"] .zoo-maint{background:rgba(48,55,45,.72);border-color:rgba(230,193,155,.32)}
 
 /* ===== 完成时的主题纸屑 ===== */
@@ -687,9 +658,6 @@
    ====================================================================== */
 
 /* —— reduced:掐掉常驻循环 + 入场 —— */
-[data-motion="reduced"] .zoo-breathe{
-  animation:none!important
-}
 [data-motion="reduced"] .zoo-page,
 [data-motion="reduced"] .zoo-enter,
 [data-motion="reduced"] .zoo-tile,
@@ -786,7 +754,6 @@
 .cf-loading{display:flex;flex-direction:column;align-items:center;gap:8px;padding:40px 0;text-align:center;color:var(--zoo-muted,#9A8A78);font-size:13px;font-weight:700}
 .cf-page{display:flex;flex-direction:column;gap:14px}
 .cf-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
-.cf-kick{color:var(--zoo-muted,#9A8A78);font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
 .cf-title{margin-top:2px;color:var(--zoo-ink);font-size:24px;font-weight:800}
 .cf-count{color:var(--zoo-muted,#9A8A78);font-size:12px;font-weight:700}
 .cf-count b{color:var(--zoo-primary-deep);font-size:16px}
@@ -820,7 +787,6 @@
   transition:transform .18s cubic-bezier(.2,.9,.3,1.2),box-shadow .18s ease,opacity .25s ease}
 .cf-card:hover{transform:translateY(-2px);box-shadow:var(--jelly-shadow-md)}
 .cf-card:active{transform:scale(.97)}
-.cf-card-type{color:var(--zoo-muted,#9A8A78);font-size:11px;font-weight:800;letter-spacing:.04em}
 .cf-card-words{color:var(--zoo-ink);font-size:16px;font-weight:800;line-height:1.35;word-break:break-all}
 /* 注音要占地方：ruby 的 rt 是浮在字上面的，行距不给够就会压到上一行的类别标题 */
 .cf-card-words:has(ruby){line-height:2.05}
@@ -908,7 +874,6 @@
 
 .wl-page{display:flex;flex-direction:column;gap:12px;max-width:720px;margin:0 auto;padding-bottom:96px}
 .wl-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
-.wl-kick{color:var(--zoo-muted,#9A8A78);font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
 .wl-title{margin-top:2px;color:var(--zoo-ink);font-size:24px;font-weight:800}
 .wl-count{color:var(--zoo-muted,#9A8A78);font-size:12px;font-weight:700;text-align:right}
 .wl-count b{color:var(--zoo-primary-deep);font-size:16px}
@@ -1136,8 +1101,6 @@
   font-variant-numeric:tabular-nums}
 .zoo-now-split b{font-weight:800}
 .zoo-now-split i{margin:0 6px;font-style:normal;opacity:.5}
-.zoo-now-emoji{grid-row:1 / 3;grid-column:2;font-size:38px;line-height:1;display:inline-flex;
-  animation:zooHopIdle 2.8s ease-in-out infinite}
 .zoo-now-go{grid-row:3;grid-column:2;justify-self:end;font-size:13px;font-weight:800}
 
 /* 模式切换：从 119px 的大卡收成一枚 chip。它是「改设置」，不该和「开始学」抢重量。 */
@@ -1166,25 +1129,17 @@
 /* —— 每日量：备考格底下的一枚 chip + 展开的档位盘 ——
    形制沿用模式切换那一枚（同一层级的「改设置」动作），只是靠左摆，
    因为它解释的是上面那格备考卡的「还差 N」。 */
-.zoo-goal{margin-top:8px}
 
 /* —— 每日学习量：圆环 + 数字表单 + 备考一键（DailyPlanPanel）。主页和设置页同一个组件。 —— */
 .zoo-plan{display:flex;flex-direction:column;gap:10px;border:1px solid var(--ds-line);border-radius:16px;
   background:var(--zoo-surface);padding:12px;color:var(--zoo-ink)}
 .zoo-plan-main{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.zoo-plan-modes{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.zoo-plan-modes button{border:1px solid var(--ds-line-2);border-radius:999px;background:transparent;padding:3px 10px;font-size:12px;font-weight:800;color:inherit}
 .zoo-plan-modes button.on{background:var(--zoo-primary);border-color:var(--zoo-primary);color:#fff}
-.zoo-plan-modes small{flex-basis:100%;color:var(--zoo-muted,#9A8A78);font-size:11px;font-weight:700}
 .zoo-plan-legend li.off{opacity:.4}
 .zoo-ring{flex:none;user-select:none;-webkit-user-select:none}
 .zoo-ring-total{font-size:34px;font-weight:900;fill:var(--zoo-ink);font-family:Georgia,"Songti SC",serif}
 .zoo-ring-caption{font-size:11px;font-weight:800;letter-spacing:.06em;fill:var(--zoo-muted,#9A8A78)}
 .zoo-plan-side{flex:1;min-width:150px;display:flex;flex-direction:column;gap:6px}
-.zoo-plan-total{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800}
-.zoo-plan-total input{width:72px;border:1px solid var(--ds-line-2);border-radius:12px;background:transparent;
-  padding:4px 8px;color:var(--zoo-ink);font-size:14px;font-weight:800}
-.zoo-plan-minutes{color:var(--zoo-muted,#9A8A78);font-size:11px;font-weight:700}
 .zoo-plan-legend{display:flex;flex-direction:column;gap:3px;margin:0;padding:0;list-style:none}
 .zoo-plan-legend li{display:grid;grid-template-columns:10px auto auto 1fr;align-items:center;gap:6px;
   border-radius:8px;padding:2px 4px;font-size:12px;cursor:pointer}
@@ -1211,15 +1166,7 @@
 .zoo-plan-form td{padding:3px 6px}
 .zoo-plan-form input{width:64px;border:1px solid var(--ds-line-2);border-radius:12px;background:transparent;
   padding:4px 8px;color:var(--zoo-ink);font-size:13px;font-weight:800}
-.zoo-plan-preset{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;font-weight:800}
-.zoo-plan-preset select{flex:none;width:auto;border:1px solid var(--ds-line-2);border-radius:12px;background:transparent;padding:4px 6px;
-  color:var(--zoo-ink);font-size:12px;font-weight:800}
-.zoo-plan-apply{border:1px solid color-mix(in srgb, var(--ds-primary) 45%, transparent);border-radius:12px;background:var(--zoo-primary-soft);
-  padding:5px 10px;color:var(--zoo-primary-deep);font-size:12px;font-weight:800}
-.zoo-plan-apply:disabled{opacity:.5}
-.zoo-plan-preset small{flex-basis:100%;color:var(--zoo-muted,#9A8A78);font-weight:700}
-[data-theme="dark"] .zoo-plan,[data-theme="dark"] .zoo-plan-total input,[data-theme="dark"] .zoo-plan-form input,
-[data-theme="dark"] .zoo-plan-preset select{color:#f3efe6}
+[data-theme="dark"] .zoo-plan,[data-theme="dark"] .zoo-plan-form input{color:#f3efe6}
 [data-theme="dark"] .zoo-ring-total{fill:#f3efe6}
 [data-theme="dark"] .zoo-plan-legend li.on{background:rgba(255,255,255,.06)}
 
@@ -1277,7 +1224,6 @@
 .kr-rule>summary small,.kr-rule>.kr-rule-summary small{color:var(--zoo-brown-deep,#9C6B3F);font-size:12px;font-weight:700}
 .kr-rule p{margin-top:9px;color:var(--zoo-ink);font-size:13px;font-weight:600;line-height:1.75}
 .kr-rule p b{color:var(--zoo-primary-deep);font-weight:800}
-.kr-rule-more{color:var(--zoo-muted,#9A8A78)!important}
 
 /* Taro's HTML bridge does not provide a <summary> template, so Disclosure.weapp renders a View and an explicit marker. */
 .disclosure-summary{display:flex;align-items:center;gap:8px}
@@ -1338,9 +1284,6 @@
 .app-tab-icon{transition:transform .25s ease;opacity:.78}
 .app-tab-icon.is-active{transform:scale(1.12);opacity:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
 /* 提示文案气泡：奶油底、深字、左下一个小尾巴（定妆稿「提示文案气泡」） */
-.mascot-say{position:relative;display:inline-block;padding:6px 12px;border-radius:14px 14px 14px 4px;background:#FFF3C4;color:#5B3F2E;font-size:13px;font-weight:800;line-height:1.4}
-.mascot-farewell{display:flex;align-items:center;gap:10px;margin-top:6px;padding:10px 12px;text-align:left}
-.mascot-farewell p{margin-top:6px;font-size:12px;color:rgba(255,255,255,.6)}
 /* App 图标跟主题走：两张 <img> 由 data-theme 切换，避免 WXSS 的本地 content:url()。 */
 .brand-icon-pair{position:relative;display:block;overflow:hidden;line-height:0}
 .brand-icon-pair .brand-icon-light,.brand-icon-pair .brand-icon-dark{display:block;width:100%;height:100%;object-fit:contain}
@@ -1446,7 +1389,6 @@
   transition:transform .16s cubic-bezier(.34,1.7,.5,1),border-color .16s}
 .yz-card-select{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left}
 .yz-card-footer{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
-.yz-card-count{position:absolute;top:10px;right:10px;border-radius:999px;padding:2px 5px;background:var(--zoo-surface);color:var(--zoo-muted);font-size:9px;font-weight:800;line-height:1.2}
 .yz-card-pro{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border:1px solid rgba(111,168,62,.4);border-radius:999px;background:transparent;color:var(--zoo-primary-deep);font-size:12px;font-weight:800;white-space:nowrap}
 .yz-card-pro:focus-visible{outline:2px solid var(--zoo-primary);outline-offset:2px}
 .yz-card:active{transform:translateY(1px) scale(.97);transition-duration:.07s}
@@ -1475,23 +1417,15 @@
 
 /* —— 备考计划页：原来整页写死深色（#474a4a + white/xx），浅色主题下也是一块黑。改成跟主题变量走。 —— */
 .jp-card{border:1px solid var(--ds-line);background:var(--zoo-surface);color:var(--zoo-ink)}
-.jp-inset{border:1px solid var(--ds-line);background:rgba(0,0,0,.035)}
 .jp-btn{border:1px solid var(--ds-line-2);background:rgba(0,0,0,.035);color:var(--zoo-ink)}
-.jp-track{background:rgba(0,0,0,.08)}
 .jp-ink{color:var(--zoo-ink)}
 .jp-muted{color:var(--zoo-muted)}
 .jp-accent{background:var(--zoo-primary);color:#fff}
 [data-theme="dark"] .jp-card{border-color:rgba(255,255,255,.15)}
-[data-theme="dark"] .jp-inset,[data-theme="dark"] .jp-btn{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.06)}
-[data-theme="dark"] .jp-track{background:rgba(255,255,255,.1)}
+[data-theme="dark"] .jp-btn{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.06)}
 [data-theme="dark"] .jp-accent{color:#1f2a1a}
 /* 起点弹窗固定浅色纸面；不继承深色主题的文字与按钮变量。 */
 .level-setup{color:#352c23;color-scheme:light}
-.level-setup-option{display:flex;align-items:center;justify-content:center;border:1px solid #c9bba8;background:#fffdf8;color:#352c23}
-.level-setup-option[aria-pressed="true"]{border-color:#78ad52;background:#91c968;color:#1d3019}
-.level-setup-option:disabled{justify-content:flex-start;border-style:dashed;background:#f3eee4;color:#71685c;cursor:not-allowed}
-.level-setup-details{border:1px solid #c9bba8;background:#fffdf8;color:#352c23}
-.level-setup-submit{border:0;background:#78ad52;color:#15250f}
 .level-exam-wheel{border:1px solid #c9bba8;background:#fffdf8;color:#352c23;color-scheme:light}
 .level-exam-wheel-scroll{scrollbar-width:none;scroll-snap-type:y mandatory}
 .level-exam-wheel-scroll::-webkit-scrollbar{display:none}

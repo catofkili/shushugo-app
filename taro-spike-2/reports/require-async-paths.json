@@ -1,7 +1,7 @@
 {
   "expectedTargetCount": 12,
-  "callCount": 26,
-  "resolvedTargetCount": 26,
+  "callCount": 28,
+  "resolvedTargetCount": 28,
   "calls": [
     {
       "caller": "common.js",
@@ -70,6 +70,11 @@
     },
     {
       "caller": "runtime.js",
+      "request": "./lazy/delta-rescue.js",
+      "target": "lazy/delta-rescue.js"
+    },
+    {
+      "caller": "runtime.js",
       "request": "./lazy/jlpt-collocations.js",
       "target": "lazy/jlpt-collocations.js"
     },
@@ -132,6 +137,11 @@
       "caller": "runtime.js",
       "request": "./lazy/pool-anomaly.js",
       "target": "lazy/pool-anomaly.js"
+    },
+    {
+      "caller": "runtime.js",
+      "request": "./study/delta-talk.js",
+      "target": "study/delta-talk.js"
     }
   ]
 }
