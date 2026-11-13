@@ -539,3 +539,135 @@ Tailwind 共享缓存拒写的非致命日志保留；完整构建与所有后�
 **Opus 复核后的体积。** 上面三处修正让主包多了约 600 B，第一次重建超限 96 B；去掉三条中文 console 文案后
 最终干净构建 **1,899,850 / 1,900,000 B，余 150 B**。主包余量已经小到每个安全修复都要先腾地方——
 下一个动 `storage.ts` 的改动开工前先从主包腾出几十 KB（见 `release-and-deployment.md`）。
+
+## ⚠️ 主存档读不出时不许静默用旧一代（2026-11-13）
+
+**同一事故的另外两条路径，不能用增量守护代替。** B2：`loadFileDatabase` 原来按 main → tmp → prev
+逐个试，一次 readFile / importDatabase 异常就 continue；main 只是暂时读不出时，也会按旧 prev 启动。
+小程序短会话很少写整库，prev 可能就是装机那天。随后两次整库轮转，先把好的旧 main 改名 prev，再把它删除，
+进度既没有删除墓碑，也再没有本机恢复入口。B8：上次轮转停在 main→prev 之后、tmp→main 之前，
+启动读完整 tmp 却不归位；下次先删唯一的 prev，再截断重写 tmp，中途配额失败或被杀就两头空。
+这两条在本轮改前 `storage.ts` 中仍能复现，但不能仅凭它们判断某位线上用户的事故根因。
+
+**已有文件读失败先重试。** 每一代只在成功目录枚举证明存在时才读，读取和导入作为一整个尝试，
+最多三次、相邻间隔 250 ms；与增量目录枚举/读取共用 `retryRead`。main 第三次读成功就继续用 main，
+不改名、不回退、不亮恢复失败横幅。main 或 prev 存在、三代都打不开仍抛 `LocalArchiveUnreadableError`，
+三份原件不动；只有半截 tmp 的首次安装例外仍改名 `nihongo.db.broken-<时间戳>` 并返回 false。
+
+**回退必须保住读不出的 main。** main 存在且三次失败，而 tmp 或 prev 读成功时，直接 rename 为
+`masternihongo/nihongo.db.unreadable-<毫秒时间戳>`，不依赖先读出正文。正常最多一份，按文件名时间戳留较新者；
+同毫秒名字碰撞就递增，改名成功后才裁剪旧件。设置 `recoveryFailed`，复用常驻持久化横幅，
+并保留下一次强制整库标志，不能被 `markSnapshotLoaded()` 抵消；普通轮转只碰 main/tmp/prev，删不到保全件。
+
+**保全失败不能堵死新的学习落盘。** rename 或 `lazy/delta-rescue` 拉取持续失败时，原 main 不动，
+后续每次仍导出整库，写入独立的 `masternihongo/nihongo.db.pending-<毫秒时间戳>`。
+每次用未占用的新名字，不能截断上一次成功的 pending；它们同样由建表后的异步救回入口按行并回。
+pending 是异常期间已落盘的新学习，不能参与 unreadable 的一份裁剪或配额牺牲；因此病态状态可能多留几份整库，
+直到救回后逐份删除。空间确实连一份新库都放不下仍须报写盘失败，不能假报成功。
+
+**建表后自动并回，成功落盘后才删原件。** Web/iOS 与微信共用的 `replayDeferredDelta()` 先处理延后增量及另存增量，
+再检查 unreadable/pending。正常主包只枚举/判断是否有待救回文件；文件读取、年龄清理与合并放在 `lazy/delta-rescue`，
+真正合并再异步借用 `lazy/sync-merge` 的 `mergeDatabaseBytes(bytes, true)`。本机旧整库模式覆盖全部登记用户表，
+含 cloud:false 的拼写/开口/JLPT 表及免费账号周报；普通云同步的表、权益过滤和上传格式不变。
+同主键按 `sync_updated_at` 取新、流水按 `sync_uid` 合并，墓碑沿既有合并规则处理；本机水位线/迁移标记仍不从对端覆盖。
+它合并当前实例，不调用整库导入或 `resetDeviceId`，所以回退后新学的记录与旧 main 独有的记录可以同时保留，设备号不变。
+
+合并后 `requestFullSnapshot()`、`await saveDatabase({ notifyCloud: false })`，成功才删除那份文件，
+再 `notifyProgressUpdated()` 和发起 `archive-rescued` 诊断。写盘失败、结构不兼容、合并或删除失败均原样留下，下次启动再试，
+不能影响正常启动。正在救回的原件不参加保存期间的配额牺牲，否则可能出现「救回保存失败，原件也没了」。
+读取或与启动相同的整库校验持续失败、且文件名年龄超过十四天时，发起 `archive-abandoned` 再尝试删除；
+文件可读但合并/保存失败，不能用十四天规则删除。该期限按文件名墙上时钟计算，时钟回拨或未来时间戳会延后清理。
+
+**写 tmp 时盘上必须至少有一份完整存档。** 微信端只有 main 存在才能先删 prev；main 缺失且本次确实从完整 tmp 启动，
+先 tmp→main 再继续。若从 prev 启动、tmp 是半截残留，不能盲目把「tmp 存在」当成「tmp 完整」，须保留 prev 到新 tmp 写完。
+现有用户正常峰值仍为两整份；加一份 unreadable 时约为三份，作者历史 57 MB 库约 171 MB，还没计音频缓存。
+写失败时按 **音频包缓存 reclaim → 重试 → unreadable 保全件 → 重试 → 仍不足抛错** 的顺序腾空间；
+没有音频可腾时直接进入保全件这一步。删除保全件前发起 `archive-abandoned:quota`，不得提高微信 200 MB 预算。
+`clearStorage()` 同时清除 unreadable、异常 pending 和上一轮增量另存/凭据，避免清数据后又恢复旧学习。
+
+**诊断只带固定错误文字和字节数。** 沿上一轮 F 的 `kind: error`、每次启动每前缀最多一次、自动发送开关/候选确认通道：
+`archive-fallback:tmp / archive-fallback:prev`、`archive-rescued`、`archive-abandoned`、`archive-abandoned:quota`。
+bytes 来自目录元数据/stat，不上传数据库正文、原始 SQL/绑定值或设备号；读不出大小时为 0，不代表没有数据。
+发送失败或网络久不返回不能卡住启动/写盘，所以删除前仅发起异步诊断，不等待远端收件确认。
+
+**改 `loadFileDatabase` / `saveFileDatabase` 必须跑 `archive-guard.test.ts`。** 使用真实 sql.js，
+覆盖读/导入三次重试、原样改名与连续轮转、两边学习并回/设备号/二次启动幂等、本机表与周报、保全失败仍存新学习、
+B8 写半截、半截 tmp + 好 prev、音频/保全件配额顺序、保存失败留原件、十四天读失败与可读文件区分、清除、同意与隐私边界，
+并钉住三代全坏仍抛错及首装 tmp 例外。一起跑上一节列出的六组存储/同步回归，重建共享层和 Taro、保留 fresh reports，
+最后跑 `scripts/ci-local.sh`；机器回归不证明真机、线上发布或已找回某位用户的数据。
+
+**本轮验收与材料边界。** 改前 HEAD 为 `ce1c944b`（包含上一轮 `810cca25`），B2 的原始位置是
+`storage.ts:636-645`，B8 是 `storage.ts:586-588`；改前源码副本与失败用例输出保存在
+`tmp/archive-guard/storage-before.ts`、`guard-before.log`（新增回归改前 13 项失败）。
+本轮另守住两个边界：正在救回的旧件也不参加保全裁剪，整库保存失败宁可暂时多留一份；
+stat 失败仍继续尝试读正文，不能拿元数据读取失败充当十四天清理依据。
+
+类型检查与指定七组回归加两组合并器回归 **115 项通过**，其中新文件 **19 项**；
+Taro 原 `build:weapp` 全链通过，主包 **1,898,925 → 1,898,969 / 1,900,000 B**，余 **1,031 B**。
+为腾主包，将原有 `saveRecoverySnapshot` 和浏览器坏库另存的函数体移入已有 `lazy/delta-rescue`，
+入口、原有异常处理和恢复点语义保留；未删样式、未改预算或重复许可。共享包与三份 fresh reports 随本轮保留。
+Doctor 使用本工作树临时适配选择同一原生 binding 的内置 schema，当前配置通过、错误类型/缺必填被拒；
+没有跳过 Doctor，也没有修改工作树外依赖。Taro 的 plugin-html 使用工作树副本，避免生成 runtime 时改写共享依赖；
+Tailwind 共享缓存拒写的非致命输出保留。CLAUDE.md 只增补既有两行，`wc -m` 为 **14,953**。
+
+当前工作树没有任务引用的 risk-audit/B.md、repro/B-storage.test.ts 与 catastrophic-bug-audit.md，
+本地 Git 历史亦未找到，故使用新文件直接复现，未伪造普查总表原文；第 5/11 条待追加文字在
+`tmp/archive-guard/audit-status-additions.md`。独立网页 5196 监听被 `listen EPERM` 拒绝，
+因此没有实际页面/窄屏视觉、开发者工具运行或真机验收；5173 未访问或刷新，未提交、合并、部署或连接生产库。
+
+改前 `ci-before.log` 与最终 `ci-final.log` 的 `scripts/ci-local.sh` 均退出 **0**；没有改前就红的无关项。
+最终前端 **1,832 项通过 / 31 跳过 / 1 todo**，原生小程序 32 脚本、Taro 闸门与服务端检查全部通过。
+定向回归和构建完整日志为 `tmp/archive-guard/{acceptance-final,taro-final,ci-final}.log`，
+Doctor 正反例为 `doctor-selfcheck.json`，最终 diff 的文件摘要为 `final-source-sha256.json`。
+这些是本工作树机器验收证据，不能代替开发者工具/真机、Claude 新会话终审或发布后的恢复验证。
+
+**2026-11-13 退回复修：stat 失败不能绕过 tmp 归位。** 上一版虽然记住了 `loadedFromTmp`，仍在归位前调用
+`fileExists(tmp)`；它把任何 stat 异常都当成不存在。只有完整 tmp 的用户，下一次 stat 短暂失败后便跳过归位，
+随后 writeFile 截断同一个 tmp；模拟写到 32 字节再失败，仍会毁掉唯一完整存档。元数据失败不等于正文不存在，
+不能把它作为允许覆盖的依据。现在以本次启动实际读成功的标志为准，直接尝试 tmp→main，成功才解除该标志；
+归位失败时 tmp 原样不动，改写独立 pending 整库，沿本节建表后的救回入口自动并回。
+归位标志未解除时，`needsFullSnapshot()` 始终为真，连续保存也不会转去覆盖增量；新 pending 写到一半失败仍保留完整 tmp。
+`archive-guard.test.ts` 增加三条真实 sql.js 回归：stat(tmp) 失败后写 tmp 失败仍能重启恢复、归位持续失败时连续另存并回且设备号不变、
+归位和另存写入都失败时 tmp 字节原样。三条均先在上一版复现失败；不以 stat 重试成功代替安全归位，也不以抛归位错误堵住新学习。
+
+同一次复修另钉住 pending 自身的防覆盖：文件名时间戳按启动目录中已有 pending 与本进程已分配的最大值继续递增，
+不能只靠 `fileExists` 探测重名。否则重启后时钟停在旧时间戳、旧 pending 的 stat 又暂时失败，新写入失败会截断上次已经保存成功的记录。
+第四条回归先复现该覆盖，再验证另存写到一半仍保留原 pending，下一次启动能并回那次已成功保存的新学习。
+
+**本次退回复修的机器证据。** 类型检查与七组指定回归串行运行 **93 项通过**，其中 `archive-guard.test.ts` **23 项**；
+四条新增回归各自的改前失败证据为 `tmp/archive-guard/rejected-before.log` 与 `round2-pending-before.log`，
+最终定向验收为 `round2-acceptance-serial.log`。Taro 原 `build:weapp` 全链退出 **0**，主包相对本轮基线
+**1,898,925 → 1,899,112 / 1,900,000 B**，余 **888 B**；被拒版本为 **1,898,969 B**。
+沿用工作树内插件副本和同一 Doctor 原生 binding 的内置 schema，正反例自检保存在 `round2-doctor-selfcheck.json`，
+未改包体预算、许可清单、依赖或测试超时；最终构建日志为 `round2-taro-final.log`。`CLAUDE.md` 仍为 **14,953 字符**，行数未增加。
+
+视觉与运行验收仍未通过：独立网页 5196 再次因 `listen EPERM` 无法监听（`round2-preview.log`）；
+计算机工具的浏览器访问服务不可用，连接微信开发者工具超时，未观察到本次小程序运行画面，不能记作模拟器或真机通过。
+没有执行 Git 写命令，5173 未访问或刷新。普查原表仍不在工作树或本地 Git 历史中，第 5/11 条仍只能保留待追加文字，不能伪造原文。
+
+最终 `VITEST_MAX_WORKERS=1 bash scripts/ci-local.sh` 退出 **0**、末行「全部通过」，日志为
+`tmp/archive-guard/round2-ci-serial.log`：前端 **1,836 项通过 / 31 跳过 / 1 todo**，原生小程序 **32 个脚本**、
+Taro smoke/分包闸门和服务端检查全部通过。并发运行曾出现 Vitest worker 意外退出，日志原样留在
+`round2-ci-final.log` 与 `round2-acceptance-final.log`；串行重验未修改断言、测试超时或跳过项。
+首次 CI 另因共享生成器从仓库根目录执行，导致语法分包三行源路径注释不同而被 check-shared 拦截，
+已在 `wechat-miniprogram` 目录重新生成并通过检查；没有手改生成文件。改前 `ci-before.log` 为退出 0，
+没有证据支持列出任何「改动前就红」的无关项，也没有修复无关业务。当前文件摘要在 `round2-source-sha256.json`。
+
+**仍有范围之外的回退入口。** `loadLegacyWechatDatabase()` 对旧 `shushugo/` 三代仍是逐份单次尝试，
+迁移保存成功后删除旧三代；旧 main 仅暂时读不出时仍可能迁入旧 prev 并删除旧 main，本轮未改这条旧版迁移入口。
+此外，本机 main 本身能正常打开、但里面已经是旧进度，不会触发本节的 unreadable 救回；已经被旧版本覆盖、被宿主清除的文件也无法凭本修复重建。
+
+**2026-11-13 第三轮补交：普查状态进入正式文档。** 上文「第 5/11 条仍只能保留待追加文字」是前两轮的交付缺口，
+本轮已在正式路径 [普查总表修复状态增补](../audits/2026-11-10-catastrophic-bug-audit.md) 分别补记
+第 5 条（B2）和第 11 条（B8）的「2026-11-13 已修，见……」，链接本节与 `archive-guard.test.ts`。
+该文件不受 `tmp/` 忽略规则影响，可随本补丁提交；原报告正文仍未提供，因此明确标为状态增补，未编造其余条目或改写既有段落。
+
+**Opus 复核（2026-11-13）后的两处改动。**
+- **pending 不许无限堆积。** 归位 / 保全改名持续失败时，每次整库落盘都另写一份 `nihongo.db.pending-<时间戳>`。第一版从不删，
+  一份库 20–57 MB，200 MB 配额三四次就满，最后连新学习也写不下。现在只删「本进程自己上一次写的那份」（它是新那份的真子集）；
+  别的进程留下、还没并回的 pending 不动，启动并回成功才删。判据：`archive-guard.test.ts`「tmp 无法归位时连续另存整库」「上一次进程留下的 pending」。
+- **救回不恢复任何设备本地键。** 另存增量救回原来只挡水位线和 `runtime_schema_*`；旧增量里的内容迁移标记补进来，
+  这台设备会以为已经迁过、从此跳过迁移（就是「本机内容迁到哪一版的标记绝不能跨设备同步」那条的同一种错）。
+  现在和云合并共用 `sync/tables.ts` 的 `isDeviceLocalStateKey` 名单。判据：`delta-guard.test.ts`「救回不恢复设备本地键」。
+- 已知边界：网页端「存档打不开」时把原始字节另存（`stashUnreadableBrowserDatabase`）为了腾主包挪进了异步块 `lazy/delta-rescue`，
+  离线且新版本异步块没缓存时这一步会失败（静默跳过）。启动仍抛 `LocalArchiveUnreadableError`、恢复页仍能导出这份存档，不会被出厂库覆盖。

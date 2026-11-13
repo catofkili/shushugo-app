@@ -2,7 +2,7 @@
   "limitBytes": 2097152,
   "packages": {
     "main": {
-      "bytes": 1898925,
+      "bytes": 1899182,
       "mib": 1.811,
       "passes": true
     },
@@ -52,8 +52,8 @@
       "passes": true
     },
     "lazy": {
-      "bytes": 1153880,
-      "mib": 1.1,
+      "bytes": 1160370,
+      "mib": 1.107,
       "passes": true
     },
     "jlpt-bank": {
@@ -67,7 +67,7 @@
       "passes": true
     }
   },
-  "totalBytes": 11547326,
+  "totalBytes": 11554073,
   "files": [
     {
       "path": "lazy/tabs.js",
@@ -77,7 +77,7 @@
     {
       "path": "common.js",
       "package": "main",
-      "bytes": 806187
+      "bytes": 806446
     },
     {
       "path": "grammar-foundation/grammar.js",
@@ -177,7 +177,7 @@
     {
       "path": "taro.js",
       "package": "main",
-      "bytes": 144737
+      "bytes": 144736
     },
     {
       "path": "features/content/kanji-readings.js",
@@ -385,6 +385,11 @@
       "bytes": 21369
     },
     {
+      "path": "lazy/delta-rescue.js",
+      "package": "lazy",
+      "bytes": 19929
+    },
+    {
       "path": "study/assets/brand/mood-shocked.png",
       "package": "study",
       "bytes": 19082
@@ -540,11 +545,6 @@
       "bytes": 13693
     },
     {
-      "path": "lazy/delta-rescue.js",
-      "package": "lazy",
-      "bytes": 13503
-    },
-    {
       "path": "account/assets/brand/mood-ask.png",
       "package": "account",
       "bytes": 13465
@@ -617,7 +617,7 @@
     {
       "path": "lazy/sync-merge.js",
       "package": "lazy",
-      "bytes": 10759
+      "bytes": 10823
     },
     {
       "path": "account/pro/index.js",
@@ -692,7 +692,7 @@
     {
       "path": "app.js",
       "package": "main",
-      "bytes": 9209
+      "bytes": 9208
     },
     {
       "path": "account/sub-common/2f708ae56c0354729fe73e176cb31c83.js",

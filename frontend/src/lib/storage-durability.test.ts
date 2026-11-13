@@ -248,7 +248,10 @@ describe("微信文件存储", () => {
     importDatabase.mockRejectedValue(new Error('corrupt'));
     setFile('/wx-user/masternihongo/nihongo.db.tmp', 'half');
     const first = await import('./storage');
-    expect(await first.loadDatabase()).toBe(false);
+    // 整库读/导入失败现在也会等待 250 ms 重试，推进假时钟后再检查原来的边界。
+    const loading = first.loadDatabase();
+    await vi.runAllTimersAsync();
+    expect(await loading).toBe(false);
     const names = [...files.keys()];
     expect(names.some((n) => n.endsWith('nihongo.db.tmp'))).toBe(false);
     const broken = names.find((n) => /nihongo\.db\.broken-\d+$/.test(n));
@@ -260,7 +263,9 @@ describe("微信文件存储", () => {
     setFile('/wx-user/masternihongo/nihongo.db', 'bad-main');
     setFile('/wx-user/masternihongo/nihongo.db.tmp', 'bad-tmp');
     const second = await import('./storage');
-    await expect(second.loadDatabase()).rejects.toBeInstanceOf(second.LocalArchiveUnreadableError);
+    const failed = expect(second.loadDatabase()).rejects.toBeInstanceOf(second.LocalArchiveUnreadableError);
+    await vi.runAllTimersAsync();
+    await failed;
     expect([...files.keys()].sort()).toEqual(['/wx-user/masternihongo/nihongo.db', '/wx-user/masternihongo/nihongo.db.tmp']);
     importDatabase.mockReset();
   });

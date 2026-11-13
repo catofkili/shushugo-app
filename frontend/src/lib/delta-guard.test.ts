@@ -377,6 +377,21 @@ describe('只补不盖的历史救回', () => {
     expect(failedFiles()).toHaveLength(0);
   });
 
+  it('救回不恢复设备本地键：内容迁移标记、结构指纹、水位线都不从另存件补进来', async () => {
+    // 第一版只挡水位线和 runtime_schema_*；旧增量里的内容迁移标记补进来，这台设备会以为已经迁过、从此跳过迁移。
+    const { DEVICE_LOCAL_STATE_KEYS } = await import('./sync/tables');
+    const key = [...DEVICE_LOCAL_STATE_KEYS].find(name => name.includes('version') || name.includes('migration'))!;
+    db().run('DELETE FROM app_state WHERE key = ?', [key]);
+    await storage.saveDatabase({ notifyCloud: false });
+    put(FIXED, JSON.stringify(delta({ app_state: [
+      { key, value: '999', sync_updated_at: new Date(Date.now() + 60_000).toISOString() },
+      { key: 'starting_level', value: 'n3', sync_updated_at: new Date(Date.now() + 60_000).toISOString() }
+    ] })));
+    await storage.loadDatabase(); await storage.replayDeferredDelta();
+    expect(db().exec('SELECT value FROM app_state WHERE key = ?', [key])[0]).toBeUndefined();
+    expect(value("SELECT value FROM app_state WHERE key = 'starting_level'")).toBe('n3');
+  });
+
   it.each(['apply', 'save', 'rename'])('救回的 %s 失败：原文件留下，下次启动重试', async stage => {
     // 改前 failed 不会被处理；半成品若先改 recovered 再存库，存库失败就失去下次恢复入口。
     const archive = delta({ progress: [progress(1, 7, new Date(Date.now() + 60_000).toISOString())], word_notes: [{ word_id: 1, note: '原件' }] });

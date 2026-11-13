@@ -8,7 +8,7 @@ let sqlModulePromise: ReturnType<typeof initSqlJs> | null = null;
 
 const REQUIRED_BACKUP_TABLES = ["words", "progress", "app_state"];
 
-const validateAppDatabase = (candidate: Database): void => {
+export const validateAppDatabase = (candidate: Database): void => {
   const placeholders = REQUIRED_BACKUP_TABLES.map(() => "?").join(", ");
   const statement = candidate.prepare(
     `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (${placeholders})`

@@ -359,7 +359,7 @@ const applyTombstones = (
  * 按行合并本机与云端快照。它保留不同单词的并行学习,复习流水取并集,
  * 同一行冲突才按「更新时间 + 设备号」做确定性的 LWW,并把删除作为墓碑保留。
  */
-export async function mergeDatabaseBytes(remoteBytes: Uint8Array): Promise<Uint8Array> {
+export async function mergeDatabaseBytes(remoteBytes: Uint8Array, localArchive = false): Promise<Uint8Array> {
   ensureSyncSchema();
   const localDb = getDatabase();
   const remoteDb = await openDatabase(remoteBytes);
@@ -371,7 +371,8 @@ export async function mergeDatabaseBytes(remoteBytes: Uint8Array): Promise<Uint8
     if (!legacyFullSnapshot && !isNewSnapshot) {
       throw new Error("云端学习数据格式无效，已保留本机数据。");
     }
-    const syncedTables = syncedTablesForCloud(canUseFeature("weeklyReportCloudHistory", getEntitlements()));
+    // 本机旧整库救回须包含不上云的作答/记忆和免费账号周报；普通云同步仍用原来的权限和表过滤。
+    const syncedTables = localArchive ? SYNCED_TABLES : syncedTablesForCloud(canUseFeature("weeklyReportCloudHistory", getEntitlements()));
     // fsrs_* 列由运行时迁移按需补在各表上（单词、语法，以及混合学习的汉字卡 /
     // 辨析卡 / 假名卡），本机可能还没碰过那张表。先按对端有什么就补什么，
     // 再做能力检查，否则一个本可无损兼容的库会被误判成「新列无法保存」而整次同步被拒。

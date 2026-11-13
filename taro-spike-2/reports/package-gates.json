@@ -2,7 +2,7 @@
   "maxBytes": 1900000,
   "packages": {
     "main": {
-      "bytes": 1898925,
+      "bytes": 1899182,
       "passes": true
     },
     "study": {
@@ -42,7 +42,7 @@
       "passes": true
     },
     "lazy": {
-      "bytes": 1153880,
+      "bytes": 1160370,
       "passes": true
     },
     "jlpt-bank": {
@@ -1856,7 +1856,7 @@
     },
     {
       "source": "frontend/src/lib/storage.ts",
-      "bytes": 93937
+      "bytes": 95204
     },
     {
       "source": "taro-spike-2/node_modules/react-reconciler/cjs/react-reconciler.production.min.js",

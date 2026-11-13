@@ -73,13 +73,16 @@ let deltaNeedsProtection = false;
 let deltaNeedsSnapshot = false;
 let deferredDeltas: LocalDelta[] = [];
 let deferredDatabase: object | null = null;
+let archiveNeedsProtection = false;
+let loadedFromTmp = false;
+let pendingArchiveStamp = 0;
+let lastPendingPath = '';
 
 // 浏览器端不能把整份 SQLite 数据库存进 localStorage：它有严格的容量限制，
 // 大一点的个人学习库会在“恢复备份”时写入失败。IndexedDB 专门用于二进制数据。
 const BROWSER_DB_NAME = 'master-nihongo-storage';
 const BROWSER_DB_STORE = 'databases';
 const BROWSER_DB_KEY = 'study-database';
-const BROWSER_RECOVERY_KEY_PREFIX = 'recovery-';
 const BROWSER_DELTA_KEY = 'study-database-delta';
 const LOCAL_SYNC_OWNER_KEY = 'mn_cloud_sync_owner_email';
 
@@ -149,40 +152,7 @@ const saveBrowserDatabase = async (data: Uint8Array): Promise<void> => {
  */
 export async function saveRecoverySnapshot(label: string): Promise<string> {
   await requireBrowserWriter();
-  const data = exportDatabase();
-  if (!data) throw new Error('Database is not ready for recovery snapshot');
-  const safeLabel = label.replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '') || 'migration';
-
-  if (isNativeFileStorage()) {
-    const path = `masternihongo/recovery-${safeLabel}.db`;
-    if (isWechatFileStorage()) {
-      // 每个恢复点都是一整份库，小程序 200 MB 上限（见 saveFileDatabase）下只留最近一份。
-      const { files } = await Filesystem.readdir({ path: 'masternihongo', directory: DB_DIRECTORY })
-        .catch(() => ({ files: [] as { name: string }[] }));
-      for (const file of files) {
-        if (file.name.startsWith('recovery-')) await deleteFileIfExists(`masternihongo/${file.name}`);
-      }
-    }
-    await Filesystem.writeFile({
-      path,
-      data: fileData(data),
-      directory: DB_DIRECTORY,
-      recursive: true
-    });
-    return path;
-  }
-
-  const key = `${BROWSER_RECOVERY_KEY_PREFIX}${safeLabel}`;
-  const browserDb = await openBrowserDatabase();
-  await new Promise<void>((resolve, reject) => {
-    const transaction = browserDb.transaction(BROWSER_DB_STORE, 'readwrite');
-    transaction.objectStore(BROWSER_DB_STORE).put(data.slice().buffer, key);
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error ?? new Error('Unable to save recovery snapshot'));
-    transaction.onabort = () => reject(transaction.error ?? new Error('Recovery snapshot save aborted'));
-  });
-  browserDb.close();
-  return `${BROWSER_DB_NAME}/${BROWSER_DB_STORE}/${key}`;
+  return (await import(/* webpackMode: "lazy", webpackChunkName: "lazy/delta-rescue" */ './delta-rescue')).saveRecoverySnapshot(label);
 }
 
 const loadBrowserDatabase = async (): Promise<Uint8Array | null> => {
@@ -194,43 +164,6 @@ const loadBrowserDatabase = async (): Promise<Uint8Array | null> => {
   });
   browserDb.close();
   return stored ? new Uint8Array(stored) : null;
-};
-
-/**
- * 存档读出来了但打不开(sql.js 打不开 / 缺表)时,先把原始字节挪到另一个 key。
- *
- * 不这么做的话这条路是静默毁数据的:loadDatabase 只能回答 true/false,
- * false 会让 main.tsx 去加载出厂词库,而下一次 saveDatabase 用的还是
- * BROWSER_DB_KEY —— 那份可能只是暂时读不出来的存档就被出厂库盖掉了。
- * 原生端有 main/tmp/prev 三代可退,浏览器端只有这一个 key。
- *
- * 第一份坏存档才是有价值的那份,所以已经存过就不再覆盖。
- *
- * 存完之后 loadDatabase 抛 LocalArchiveUnreadableError,由 main.tsx 的启动画面
- * 摆出「重试 / 导出这份存档 / 重建」三条路 —— 这条路发生在 root.render 之前,
- * 派 PERSISTENCE_ERROR_EVENT 没人听得见。
- */
-const stashUnreadableBrowserDatabase = async (data: Uint8Array): Promise<void> => {
-  const key = `${BROWSER_RECOVERY_KEY_PREFIX}unreadable-archive`;
-  const browserDb = await openBrowserDatabase();
-  try {
-    const existing = await new Promise<unknown>((resolve, reject) => {
-      const request = browserDb.transaction(BROWSER_DB_STORE, 'readonly').objectStore(BROWSER_DB_STORE).get(key);
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error ?? new Error('Unable to read stash'));
-    });
-    if (existing) return;
-    await new Promise<void>((resolve, reject) => {
-      const transaction = browserDb.transaction(BROWSER_DB_STORE, 'readwrite');
-      transaction.objectStore(BROWSER_DB_STORE).put(data.slice().buffer, key);
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error ?? new Error('Unable to stash unreadable database'));
-      transaction.onabort = () => reject(transaction.error ?? new Error('Stash aborted'));
-    });
-    console.warn(`[storage] 本机存档打不开，已原样保留在 ${BROWSER_DB_NAME}/${BROWSER_DB_STORE}/${key}`);
-  } finally {
-    browserDb.close();
-  }
 };
 
 const clearBrowserDatabase = async (): Promise<void> => {
@@ -291,30 +224,32 @@ export const listDeltaFiles = async (): Promise<string[]> => {
 export const isFailedDeltaFile = (name: string): boolean =>
   /^(masternihongo\/nihongo\.delta\.failed(?:-\d+)?\.json|recovery-failed-delta(?:-\d+)?)$/.test(name);
 
+export const isRecoveryArchive = (name: string): boolean =>
+  /^masternihongo\/nihongo\.db\.(unreadable|pending)-\d+$/.test(name);
+
+/** 临时 I/O / 内存不足不能只试一次就退回旧记录；整库和增量共用这条重试。 */
+const retryRead = async <T>(read: () => Promise<T>): Promise<T> => {
+  for (let attempt = 0; ; attempt++) {
+    try { return await read(); } catch (error) {
+      if (attempt === 2) throw error;
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+  }
+};
+
 const readDeltaRecord = async (): Promise<Array<{ tmp: boolean; raw: string }>> => {
   if (isNativeFileStorage()) {
-    let paths: string[] = [];
     // 目录短暂不可读也重试；仍失败时由调用方保全并阻止覆盖。
-    for (let attempt = 0; ; attempt++) {
-      try { paths = await listDeltaFiles(); break; } catch (error) {
-        if (attempt === 2) throw error;
-        await new Promise(resolve => setTimeout(resolve, 250));
-      }
-    }
+    const paths = await retryRead(listDeltaFiles);
     const records: Array<{ tmp: boolean; raw: string }> = [];
     // 两份都检查：main 尚在时 tmp 也可能带着更新的记录，不能读到 main 就早退。
     for (const path of [DB_FILE_DELTA, DB_FILE_DELTA_TMP].filter(path => paths.includes(path))) {
-      for (let attempt = 0; ; attempt++) {
-        try {
-          const { data } = await Filesystem.readFile({ path, directory: DB_DIRECTORY, encoding: Encoding.UTF8 });
-          if (typeof data !== 'string' || !data) throw new Error('增量文件为空');
-          records.push({ tmp: path === DB_FILE_DELTA_TMP, raw: data });
-          break;
-        } catch (error) {
-          if (attempt === 2) throw error;
-          await new Promise(resolve => setTimeout(resolve, 250));
-        }
-      }
+      const raw = await retryRead(async () => {
+        const { data } = await Filesystem.readFile({ path, directory: DB_DIRECTORY, encoding: Encoding.UTF8 });
+        if (typeof data !== 'string' || !data) throw new Error('增量文件为空');
+        return data;
+      });
+      records.push({ tmp: path === DB_FILE_DELTA_TMP, raw });
     }
     return records;
   }
@@ -418,13 +353,13 @@ const stashFailedDelta = async (): Promise<void> => {
 };
 
 const reportedDeltaIssues = new Set<string>();
-export async function reportDeltaIssue(prefix: string, rows: number): Promise<void> {
+export async function reportDeltaIssue(prefix: string, rows: number, error?: string): Promise<void> {
   if (reportedDeltaIssues.has(prefix)) return;
   reportedDeltaIssues.add(prefix);
   // 只传固定错误类别及行数，不转发可能带 SQL 绑定值/学习内容的原始 Error。
   try {
     const { getAutoSendErrors, emitReportCandidate } = await import('./feedback');
-    const message = `${prefix} rows=${rows}`;
+    const message = error === undefined ? `${prefix} rows=${rows}` : `${prefix} bytes=${rows} error=${error}`;
     const diagnostics = {
       appVersion: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '',
       platform: isWechatFileStorage() ? 'wechat' as const : Capacitor.isNativePlatform() ? 'ios' as const : 'web' as const,
@@ -436,6 +371,13 @@ export async function reportDeltaIssue(prefix: string, rows: number): Promise<vo
     } else emitReportCandidate({ kind: 'error', message, diagnostics });
   } catch { /* 上报失败不影响保全或启动。 */ }
 }
+
+const protectUnreadableArchive = async (): Promise<void> => {
+  try {
+    await (await import(/* webpackMode: "lazy", webpackChunkName: "lazy/delta-rescue" */ './delta-rescue')).preserveUnreadableArchive();
+    archiveNeedsProtection = false;
+  } catch { /* 保全不成仍须保存新学习，saveFileDatabase 会另写完整 pending 文件。 */ }
+};
 
 const failDelta = async (reason: string, count: number): Promise<void> => {
   deltaNeedsProtection = deltaNeedsSnapshot = recoveryFailed = true;
@@ -470,9 +412,11 @@ export async function replayDeferredDelta(): Promise<void> {
     }
   });
   try {
-    const files = (await listDeltaFiles()).filter(isFailedDeltaFile);
-    if (files.length) {
-      await (await import(/* webpackMode: "lazy", webpackChunkName: "lazy/delta-rescue" */ './delta-rescue')).rescueFailedDeltas(files);
+    const files = await listDeltaFiles();
+    if (files.some(name => isFailedDeltaFile(name) || isRecoveryArchive(name))) {
+      const rescue = await import(/* webpackMode: "lazy", webpackChunkName: "lazy/delta-rescue" */ './delta-rescue');
+      await rescue.rescueFailedDeltas(files.filter(isFailedDeltaFile));
+      await rescue.rescueFailedArchives(files.filter(isRecoveryArchive));
     }
   } catch {
     reportDeltaIssue('delta-rescue:read', 0);
@@ -509,7 +453,7 @@ const base64ToBytes = (base64: string): Uint8Array => {
 const FILE_BINARY = 'binary' as unknown as Encoding;
 const isWechatFileStorage = () => Capacitor.getPlatform?.() === 'wechat';
 
-const readFileBytes = async (path: string): Promise<Uint8Array> => {
+export const readFileBytes = async (path: string): Promise<Uint8Array> => {
   if (isWechatFileStorage()) {
     const { data } = await Filesystem.readFile({ path, directory: DB_DIRECTORY, encoding: FILE_BINARY });
     return data as unknown as Uint8Array;
@@ -519,7 +463,7 @@ const readFileBytes = async (path: string): Promise<Uint8Array> => {
   return base64ToBytes(data);
 };
 
-const fileData = (data: Uint8Array): string =>
+export const fileData = (data: Uint8Array): string =>
   isWechatFileStorage() ? data as unknown as string : bytesToBase64(data);
 
 const chunkKey = (index: number) => `${DB_CHUNK_KEY_PREFIX}${index}`;
@@ -569,7 +513,7 @@ const fileExists = async (path: string): Promise<boolean> => {
   }
 };
 
-const deleteFileIfExists = async (path: string): Promise<void> => {
+export const deleteFileIfExists = async (path: string): Promise<void> => {
   try {
     await Filesystem.deleteFile({ path, directory: DB_DIRECTORY });
   } catch {
@@ -581,26 +525,53 @@ const deleteFileIfExists = async (path: string): Promise<void> => {
 const saveFileDatabase = async (data: Uint8Array | string): Promise<void> => {
   // ⚠️ 小程序：本地用户文件 + 缓存文件合计最多 200 MB（微信官方「文件系统」文档），超了 writeFile 直接失败。
   // 照下面的顺序，写 tmp 那一刻磁盘上同时有 tmp / main / prev 三整份：作者 57 MB 的库峰值 172 MB，
-  // 再长一点就每次整库快照都失败（增量从此只涨不清，写盘失败横幅常驻）。先删 prev，峰值压到两份。
-  // 代价很小：main 在写 tmp 的全程都是完整的，prev 只防 main 读不出来；浏览器端本来就只存一份。
-  if (isWechatFileStorage()) await deleteFileIfExists(DB_FILE_PREV);
+  // 再长一点就每次整库快照都失败（增量从此只涨不清，写盘失败横幅常驻）。有 main 才先删 prev，峰值压到两份。
+  // 不变量：已有存档时，写 tmp 的全程至少一份完整存档在盘上；从 tmp 恢复的，先把它归位为 main。
+  // tmp 存在不等于完整（可能刚从 prev 启动）：只能归位本次实际读成功的 tmp，否则须保留 prev。
+  if (archiveNeedsProtection) await protectUnreadableArchive();
+  // 启动已读成功的 tmp 不再用 stat 判断存在：stat 抖动不许绕过归位、截断唯一完整副本。
+  if (loadedFromTmp && !archiveNeedsProtection) {
+    try {
+      await Filesystem.rename({ from: DB_FILE_TMP, to: DB_FILE_MAIN, directory: DB_DIRECTORY, toDirectory: DB_DIRECTORY });
+      loadedFromTmp = false;
+    } catch { /* 归位失败留住原件，下面另写 pending；不能堵死新学习落盘。 */ }
+  }
+  // rename / 异步块持续失败也不能堵死新学习：原 main 不动，完整快照另存，下次建表后自动并回。
+  // pending 不参与 unreadable 的一份裁剪，异常期间宁可多留文件；不覆盖上一份，写到一半仍有旧副本。
+  let path = DB_FILE_TMP;
+  if (archiveNeedsProtection || loadedFromTmp) {
+    let stamp = Math.max(Date.now(), pendingArchiveStamp + 1);
+    while (await fileExists(`${DB_FILE_MAIN}.pending-${stamp}`)) stamp++;
+    pendingArchiveStamp = stamp;
+    path = `${DB_FILE_MAIN}.pending-${stamp}`;
+  } else if (isWechatFileStorage()) {
+    if (await fileExists(DB_FILE_MAIN)) await deleteFileIfExists(DB_FILE_PREV);
+  }
   const writeTmp = () => Filesystem.writeFile({
-    path: DB_FILE_TMP,
+    path,
     data: typeof data === 'string' ? data : fileData(data),
     directory: DB_DIRECTORY,
     recursive: true
   });
-  try {
-    await writeTmp();
-  } catch (error) {
-    // ⚠️ 同一块 200 MB 里还住着音频包缓存（最多 80 MiB，见 audio-pack-cache.ts）。音频是下载来的、随时能再下，
-    // 库不是：写不下就把音频缓存清空再试一次，绝不能让库让位给音频（音频那一侧遇到配额失败本来就会自己腾地方）。
-    // 不判断错误文字（平台本地化），清空后没有东西可腾就原样抛出。
-    const audio = isWechatFileStorage()
-      ? (globalThis as typeof globalThis & { __shushugoAudioPackClient?: { reclaim?: () => Promise<boolean> } }).__shushugoAudioPackClient
-      : undefined;
-    if (!audio?.reclaim || !await audio.reclaim().catch(() => false)) throw error;
-    await writeTmp();
+  for (let attempt = 0; ; attempt++) {
+    try { await writeTmp(); break; } catch (error) {
+      // ⚠️ 同一块 200 MB 里还住着音频包缓存（最多 80 MiB，见 audio-pack-cache.ts）。音频是下载来的、随时能再下，
+      // 库不是：写不下先清音频再重试，之后才牺牲保全文件；不判断平台本地化的错误文字。
+      const audio = isWechatFileStorage()
+        ? (globalThis as typeof globalThis & { __shushugoAudioPackClient?: { reclaim?: () => Promise<boolean> } }).__shushugoAudioPackClient
+        : undefined;
+      if (attempt === 0 && await audio?.reclaim?.().catch(() => false)) continue;
+      if (isWechatFileStorage() && await (await import(/* webpackMode: "lazy", webpackChunkName: "lazy/delta-rescue" */ './delta-rescue'))
+        .abandonUnreadableArchives().catch(() => false)) continue;
+      throw error;
+    }
+  }
+  if (path !== DB_FILE_TMP) {
+    // ⚠️ 本进程上一次写的 pending 是这一份的真子集（同一个内存库更早的导出），新的写完整了就删旧的。
+    // 不删的话改名一直失败时每次整库落盘多一整份库，200 MB 配额三四次就满。别的进程留下的 pending 不动（还没并回来）。
+    if (lastPendingPath && lastPendingPath !== path) await deleteFileIfExists(lastPendingPath);
+    lastPendingPath = path;
+    return;
   }
   if (await fileExists(DB_FILE_MAIN)) {
     await deleteFileIfExists(DB_FILE_PREV);
@@ -627,17 +598,27 @@ const loadFileDatabase = async (): Promise<boolean> => {
   if (!root.files.some(file => file.name === 'masternihongo')) return false;
   const directory = await Filesystem.readdir({ path: 'masternihongo', directory: DB_DIRECTORY });
   const names = new Set(directory.files.map(file => file.name));
+  // pending 名字跨重启也递增；时钟回拨且 stat 抖动时，不能重用已保存的名字。
+  for (const name of names) pendingArchiveStamp = Math.max(pendingArchiveStamp, Number(name.match(/\.pending-(\d+)$/)?.[1]) || 0);
   let sawArchive = false;
   let lastError: unknown = null;
   for (const path of [DB_FILE_MAIN, DB_FILE_TMP, DB_FILE_PREV]) {
     if (!names.has(path.split('/').pop()!)) continue;
     sawArchive = true;
     try {
-      const bytes = await perfTimeAsync('启动 · 本地数据库文件读取', () => readFileBytes(path));
-      if (!bytes.length) throw new Error('Empty database archive');
-      await importDatabase(bytes, { validateBackup: true });
-      if (path !== DB_FILE_MAIN) {
-        console.warn(`[storage] 主数据库文件不可用，已从 ${path} 恢复`);
+      await retryRead(async () => {
+        const bytes = await perfTimeAsync('启动 · 本地数据库文件读取', () => readFileBytes(path));
+        if (!bytes.length) throw new Error('Empty database archive');
+        await importDatabase(bytes, { validateBackup: true });
+      });
+      loadedFromTmp = path === DB_FILE_TMP;
+      if (path !== DB_FILE_MAIN && names.has('nihongo.db')) {
+        archiveNeedsProtection = deltaNeedsSnapshot = recoveryFailed = true;
+        requestFullSnapshot();
+        notifyPersistenceError();
+        reportDeltaIssue(`archive-fallback:${loadedFromTmp ? 'tmp' : 'prev'}`,
+          directory.files.find(file => file.name === 'nihongo.db')?.size ?? 0, '读取或导入失败');
+        await protectUnreadableArchive();
       }
       return true;
     } catch (error) {
@@ -772,7 +753,7 @@ async function saveDatabaseNowUnlocked(options: { notifyCloud?: boolean } = {}):
     // 写盘期间的新内容快照请求不能被旧导出确认；换库也必须重新完整保存。
     if (snapshotGeneration === snapshotGenerationAtStart) snapshotDb = exportedDb;
     snapshotAt = Date.now();
-    if (!deferredDeltas.length && !deltaNeedsProtection) deltaNeedsSnapshot = false;
+    if (!deferredDeltas.length && !deltaNeedsProtection && !archiveNeedsProtection) deltaNeedsSnapshot = false;
 
     console.log('✅ Database saved to local storage');
     notifyPersistenceOk();
@@ -826,7 +807,8 @@ export async function loadDatabase(): Promise<boolean> {
         await importDatabase(browserData, { validateBackup: true });
       } catch (error) {
         // 「有存档但打不开」和「没有存档」在这里必须分开:后者才该去加载出厂库。
-        await stashUnreadableBrowserDatabase(browserData).catch(() => undefined);
+        await import(/* webpackMode: "lazy", webpackChunkName: "lazy/delta-rescue" */ './delta-rescue')
+          .then(rescue => rescue.stashUnreadableBrowserDatabase(browserData)).catch(() => undefined);
         throw new LocalArchiveUnreadableError(browserData, error);
       }
       const replayed = await perfTimeAsync('启动 · 增量回放', replayDeltaRecord);
@@ -905,6 +887,7 @@ export async function clearStorage(): Promise<void> {
     snapshotDb = null;
     deferredDeltas = [];
     deltaNeedsProtection = deltaNeedsSnapshot = false;
+    archiveNeedsProtection = loadedFromTmp = false;
     // 存储清除成功后才解除账号绑定；清除失败时保留归属，避免残留数据被
     // 下一位登录用户误当成自己的库。
     await Preferences.remove({ key: LOCAL_SYNC_OWNER_KEY });
@@ -981,7 +964,7 @@ const safeDatabase = (): object | null => {
  * 快照上,重启后是一份两边拼起来的假数据。换库之后第一次落盘一律整库。
  */
 const needsFullSnapshot = (): boolean =>
-  deltaNeedsSnapshot || deferredDeltas.length > 0 || snapshotDb === null
+  deltaNeedsSnapshot || loadedFromTmp || deferredDeltas.length > 0 || snapshotDb === null
   || snapshotDb !== safeDatabase()
   || Date.now() - snapshotAt > FULL_SNAPSHOT_INTERVAL_MS;
 
