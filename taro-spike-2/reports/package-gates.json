@@ -2,7 +2,7 @@
   "maxBytes": 1900000,
   "packages": {
     "main": {
-      "bytes": 1899182,
+      "bytes": 1899164,
       "passes": true
     },
     "study": {
@@ -10,11 +10,11 @@
       "passes": true
     },
     "account": {
-      "bytes": 330296,
+      "bytes": 331923,
       "passes": true
     },
     "content-pages": {
-      "bytes": 1177770,
+      "bytes": 1177782,
       "passes": true
     },
     "features": {
@@ -42,7 +42,7 @@
       "passes": true
     },
     "lazy": {
-      "bytes": 1160370,
+      "bytes": 1164025,
       "passes": true
     },
     "jlpt-bank": {
@@ -323,6 +323,14 @@
       ]
     },
     {
+      "source": "frontend/src/lib/privacy-policy-content.ts",
+      "bytes": 11191,
+      "packages": [
+        "account",
+        "lazy"
+      ]
+    },
+    {
       "source": "frontend/src/components/grammar-term-hint-data.ts",
       "bytes": 11044,
       "packages": [
@@ -347,14 +355,6 @@
         "grammar-pages",
         "lazy",
         "study"
-      ]
-    },
-    {
-      "source": "frontend/src/lib/privacy-policy-content.ts",
-      "bytes": 10104,
-      "packages": [
-        "account",
-        "lazy"
       ]
     },
     {
@@ -1059,6 +1059,15 @@
       "reason": "All catalog/cache/transfer state belongs to the process-wide client. Preferences and voice ownership are read live; plan arrays are not retained."
     },
     {
+      "source": "frontend/src/lib/privacy-policy-content.ts",
+      "bytes": 11191,
+      "packages": [
+        "account",
+        "lazy"
+      ],
+      "reason": "The lazy auth dialog and account legal pages read the same immutable bundled policy text; consent-version constants remain shared in legal-versions.ts and no consent state is stored here."
+    },
+    {
       "source": "frontend/src/lib/profile-sync.ts",
       "bytes": 11043,
       "packages": [
@@ -1066,15 +1075,6 @@
         "lazy"
       ],
       "reason": "The lazy post-login callback and independent account routes read account-keyed pending flags and avatar signatures from shared Preferences on every call; this module retains no session, profile or retry queue in memory."
-    },
-    {
-      "source": "frontend/src/lib/privacy-policy-content.ts",
-      "bytes": 10104,
-      "packages": [
-        "account",
-        "lazy"
-      ],
-      "reason": "The lazy auth dialog and account legal pages read the same immutable bundled policy text; consent-version constants remain shared in legal-versions.ts and no consent state is stored here."
     },
     {
       "source": "frontend/src/lib/jlpt/status.ts",
@@ -1354,8 +1354,8 @@
     "frontend/src/lib/share-canvas.weapp.ts": "The canvas and file sequence are temporary rendering state scoped to a page bundle, not persisted user data.",
     "frontend/src/lib/token-dictionary.ts": "Dictionary matches are computed from the supplied database rows; results are not retained in a module cache.",
     "frontend/src/lib/speech-packs.ts": "All catalog/cache/transfer state belongs to the process-wide client. Preferences and voice ownership are read live; plan arrays are not retained.",
-    "frontend/src/lib/profile-sync.ts": "The lazy post-login callback and independent account routes read account-keyed pending flags and avatar signatures from shared Preferences on every call; this module retains no session, profile or retry queue in memory.",
     "frontend/src/lib/privacy-policy-content.ts": "The lazy auth dialog and account legal pages read the same immutable bundled policy text; consent-version constants remain shared in legal-versions.ts and no consent state is stored here.",
+    "frontend/src/lib/profile-sync.ts": "The lazy post-login callback and independent account routes read account-keyed pending flags and avatar signatures from shared Preferences on every call; this module retains no session, profile or retry queue in memory.",
     "frontend/src/lib/jlpt/status.ts": "The lazy setup panel and study plan route query current database progress and persisted preferences; this module retains no user data.",
     "frontend/src/lib/speech.weapp.ts": "Only public voice-index content and package-local audio handles are cached; user preferences are read live and no study data is cached.",
     "frontend/src/lib/share-image.weapp.ts": "Share and save operations use the image passed to each call and retain no mutable user state.",
@@ -1848,7 +1848,7 @@
     },
     {
       "source": "frontend/src/lib/sync-api.ts",
-      "bytes": 124656
+      "bytes": 124808
     },
     {
       "source": "frontend/src/design.css",
@@ -1856,7 +1856,7 @@
     },
     {
       "source": "frontend/src/lib/storage.ts",
-      "bytes": 95204
+      "bytes": 93890
     },
     {
       "source": "taro-spike-2/node_modules/react-reconciler/cjs/react-reconciler.production.min.js",

@@ -127,3 +127,20 @@ issuer / audience / expiry 校验原样保留。
 **重放防护不靠 nonce**：nonce 由客户端给、还能整个省略，挡不住「把同一份 identity token
 再发一次」。现在记下 token 哈希放进 KV（TTL 到它自己的 exp），有效期内第二次直接拒。
 
+
+## 2026-11-13：隐私协议新旧版本并存
+
+学习记录故障经本机一次性同意后默认上报，因此隐私政策版本从 `2026-09-27` 升到
+`2026-11-13`。服务端导出 `ACCEPTED_PRIVACY_POLICY_VERSIONS` 接受这两版，用户协议
+仍严格等于当前 `USER_AGREEMENT_VERSION`。范围是原有五处：`register`、`appleLogin`
+新建、`wechatLogin` 的 `create_account`、`linkWechatMini`、`wechatAppLogin` 新建；
+这些路径将客户端实际提交并通过校验的版本写进 `users.privacy_version`，不能把旧客户端
+同意的旧版伪记为新版；列表外或缺失版本仍返回 `CONSENT_REQUIRED`。`linkWechatMini`
+同时记录协议版本及 `consented_at`。已有账号登录不增加版本门槛，`linkWechatApp` 不在
+本次范围，保留原行为，不能因为这个版本列表顺手给它新增校验。
+
+保留旧版仅为线上 0.2.6 等旧客户端还能新建账号。所有客户端升级到新版、作者确认不再
+需要兼容旧版建号后才可删除旧版。**先部署服务端，再发客户端**；反过来新客户端提交
+`2026-11-13` 会被旧服务端拒绝。本地弹窗 / 设置使用 `shushugo:integrity-report`，该选择
+不写账号协议记录；覆盖前缀、最小字段、180 天保留及两个自动发送开关的关系，见
+[`prod-health.md`「2026-11-13 修订」](prod-health.md#2026-11-13-修订)。

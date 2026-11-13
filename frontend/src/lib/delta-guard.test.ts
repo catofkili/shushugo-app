@@ -9,7 +9,7 @@ const io = vi.hoisted(() => ({
   files: new Map<string, Uint8Array>(), browser: new Map<string, unknown>(), platform: 'wechat',
   reads: new Map<string, number>(), failures: new Map<string, number>(), failRename: false,
   failDirectory: false, failWrite: false, failArchiveRename: false, failStashRename: false, autoSend: true,
-  post: vi.fn(), candidate: vi.fn(), cloud: vi.fn()
+  integrityChoice: null as 'on' | 'off' | null, post: vi.fn(), candidate: vi.fn(), cloud: vi.fn()
 }));
 vi.mock('@capacitor/core', () => ({ Capacitor: {
   isNativePlatform: () => io.platform === 'ios', getPlatform: () => io.platform
@@ -50,7 +50,7 @@ vi.mock('@capacitor/filesystem', () => ({ Directory: { Library: 'LIBRARY' }, Enc
   deleteFile: async ({ path }: { path: string }) => { io.files.delete(path); }
 } }));
 vi.mock('./sync-api', () => ({ postFeedbackReport: io.post, requestCloudAutoSync: io.cloud }));
-vi.mock('./feedback', () => ({ getAutoSendErrors: () => io.autoSend, emitReportCandidate: io.candidate }));
+vi.mock('./feedback', () => ({ getAutoSendErrors: () => io.autoSend, getIntegrityReportChoice: () => io.integrityChoice, emitReportCandidate: io.candidate }));
 
 // 浏览器只替换 IndexedDB 边界；add 不得覆盖，搬移和删除要在同一事务提交。
 const installBrowserStorage = () => {
@@ -115,6 +115,7 @@ beforeEach(async () => {
   vi.resetModules();
   io.files.clear(); io.browser.clear(); io.reads.clear(); io.failures.clear(); io.platform = 'wechat';
   io.failRename = io.failDirectory = io.failWrite = io.failArchiveRename = io.failStashRename = false; io.autoSend = true;
+  io.integrityChoice = null;
   io.post.mockReset().mockResolvedValue(undefined); io.candidate.mockReset(); io.cloud.mockReset();
   vi.stubGlobal('window', new EventTarget());
   vi.stubGlobal('navigator', { locks: { request: async (_name: string, _options: unknown, callback: (lock: object) => unknown) => callback({}) } });
@@ -427,7 +428,7 @@ describe('快照年龄与失败上报', () => {
     expect(io.cloud).not.toHaveBeenCalled();
   });
 
-  it('默认不自动上传；同一类别每次启动最多一条，载荷没有学习内容或原始错误', async () => {
+  it('未选择时不自动上传；同一类别每次启动最多一条，载荷没有学习内容或原始错误', async () => {
     // 改前这些失败无上报；直接上传原始 Error 又会泄漏 SQL/学习内容并越过同意边界。
     io.autoSend = false;
     const report = storage;
@@ -442,5 +443,26 @@ describe('快照年龄与失败上报', () => {
     expect(JSON.stringify([...io.post.mock.calls, ...io.candidate.mock.calls])).not.toContain('PRIVATE_SQL_VALUE');
     io.post.mockRejectedValueOnce(new Error('离线'));
     await expect(report.reportDeltaIssue('delta-rescued', 2)).resolves.toBeUndefined();
+  });
+
+  it.each(['on', 'off', null] as const)('普通错误自动发送关闭、学习记录故障选择为 %s 时遵循独立选择', async (choice) => {
+    io.autoSend = false;
+    io.integrityChoice = choice;
+    await storage.reportDeltaIssue('delta-lost:apply', 2);
+    await storage.reportDeltaIssue('delta-lost:apply', 5);
+    expect(io.post).toHaveBeenCalledTimes(choice === 'on' ? 1 : 0);
+    expect(io.candidate).toHaveBeenCalledTimes(choice === 'on' ? 0 : 1);
+    if (choice === 'on') {
+      expect(io.post.mock.calls[0][0]).toEqual({ kind: 'error', message: 'delta-lost:apply rows=2',
+        platform: 'wechat', app_version: expect.any(String), route: '' });
+    }
+  });
+
+  it('异步报告块首次加载时，并发的同类故障也只发送一条', async () => {
+    io.autoSend = false;
+    io.integrityChoice = 'on';
+    await Promise.all([storage.reportDeltaIssue('delta-lost:apply', 2), storage.reportDeltaIssue('delta-lost:apply', 5)]);
+    expect(io.post).toHaveBeenCalledOnce();
+    expect(io.candidate).not.toHaveBeenCalled();
   });
 });

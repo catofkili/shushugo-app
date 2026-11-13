@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { subscribeReportCandidates } from "./feedback";
+import { setIntegrityReportChoice, subscribeReportCandidates } from "./feedback";
 import { isRecoverableRuntimeError, startFeedbackRuntimeCore } from "./feedback-runtime-core";
 
 class MemoryStorage implements Storage {
@@ -39,6 +39,33 @@ describe("runtime report threshold", () => {
     } finally {
       stop();
       unsubscribe();
+    }
+  });
+
+  it("学习记录故障选择 on 不会自动发送其他错误或卡顿报告", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("localStorage", new MemoryStorage());
+    setIntegrityReportChoice(true);
+    const candidates: string[] = [];
+    const unsubscribe = subscribeReportCandidates(candidate => candidates.push(candidate.kind));
+    let capture!: (error: Error) => void;
+    let now = 10_000;
+    const stop = startFeedbackRuntimeCore({
+      bindErrors(onError) { capture = onError; return () => undefined; },
+      subscribeVisibility() { return () => undefined; },
+      isVisible: () => true,
+      now: () => now
+    });
+    try {
+      capture(new Error("Uncaught application error"));
+      now += 10_000;
+      vi.advanceTimersByTime(1_000);
+      expect(candidates).toEqual(["error", "hang"]);
+      expect(localStorage.getItem("mn-pending-feedback-reports")).toBeNull();
+    } finally {
+      stop();
+      unsubscribe();
+      vi.useRealTimers();
     }
   });
 });

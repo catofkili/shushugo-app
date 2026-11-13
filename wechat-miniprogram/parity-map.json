@@ -19,6 +19,13 @@
   ],
   "pairs": [
     {
+      "web": "frontend/src/components/IntegrityReportConsent.tsx",
+      "mini": [
+        "frontend/src/components/IntegrityReportConsent.tsx"
+      ],
+      "reason": "网页 / App 与 Taro 直接编译同一份隐私更新弹窗；在 AppShell 的 lazy/tabs 中渲染，原生底栏使用 useStudyBreakTabBar 适配，不维护第二份界面。"
+    },
+    {
       "web": "frontend/src/components/CloudBackupReminder.tsx",
       "mini": [
         "frontend/src/components/CloudBackupReminder.tsx"

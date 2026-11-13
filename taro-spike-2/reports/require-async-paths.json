@@ -1,7 +1,7 @@
 {
   "expectedTargetCount": 12,
-  "callCount": 28,
-  "resolvedTargetCount": 28,
+  "callCount": 29,
+  "resolvedTargetCount": 29,
   "calls": [
     {
       "caller": "common.js",
@@ -72,6 +72,11 @@
       "caller": "runtime.js",
       "request": "./lazy/delta-rescue.js",
       "target": "lazy/delta-rescue.js"
+    },
+    {
+      "caller": "runtime.js",
+      "request": "./lazy/integrity-report.js",
+      "target": "lazy/integrity-report.js"
     },
     {
       "caller": "runtime.js",

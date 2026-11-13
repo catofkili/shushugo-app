@@ -503,6 +503,8 @@ message 为固定前缀加 `rows=N`；`delta-lost:read / parse / mark / apply / 
 不是接通上文仍需新迁移的四种失败 kind。`scripts/prod-health.sh` 只读统计这些前缀，
 自测仍证明原 CHECK 不接受那四种未来 kind；不能把「未收到报告」解释为「无人丢数据」。
 
+2026-11-13 增补：学习记录故障现在由本地 `shushugo:integrity-report` 决定是否自动发送（一次性同意或设置写 `on`；`off` / 未选择则询问），原有 `getAutoSendErrors()` 为真时仍自动发送；主存档的 `archive-*` 前缀也走同一判断，政策与发布顺序见 `prod-health.md` 同日修订。
+
 **以后改 `loadDatabase` / `replayDeltaRecord` / `applyDelta` 必须跑 `delta-guard.test.ts`。**
 该测试使用真实 sql.js，覆盖三次重试、原样改名、跳水位线保全、连续失败不覆盖、五份裁剪/清除、
 缺表延后与中途保存、未知表保全、历史救回/二次启动幂等、事务/落盘/改名失败、FSRS 复用、

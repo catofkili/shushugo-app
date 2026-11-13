@@ -29,6 +29,7 @@ interface PendingFeedback {
 
 const PENDING_KEY = "mn-pending-feedback-reports";
 const AUTO_SEND_KEY = "mn-feedback-auto-send-errors";
+const INTEGRITY_REPORT_KEY = "shushugo:integrity-report";
 const ERROR_SEEN_KEY = "mn-feedback-error-signatures";
 const RETENTION_MS = 180 * 24 * 60 * 60_000;
 export interface ReportCandidate {
@@ -74,6 +75,18 @@ export const getAutoSendErrors = (): boolean => {
 export const setAutoSendErrors = (enabled: boolean): void => {
   try { localStorage.setItem(AUTO_SEND_KEY, String(enabled)); } catch { /* keep the current session usable */ }
 }
+
+export const getIntegrityReportChoice = (): 'on' | 'off' | null => {
+  try {
+    const choice = localStorage.getItem(INTEGRITY_REPORT_KEY);
+    return choice === 'on' || choice === 'off' ? choice : null;
+  } catch { return null; }
+};
+
+export const setIntegrityReportChoice = (on: boolean): void => {
+  try { localStorage.setItem(INTEGRITY_REPORT_KEY, on ? 'on' : 'off'); } catch { /* 存储不可写时仍可继续使用。 */ }
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(INTEGRITY_REPORT_KEY));
+};
 
 /** At most one prompt per serious error class every 24 hours. */
 export const claimErrorReport = (kind: FeedbackKind, message: string, route: string, now = Date.now()): boolean => {

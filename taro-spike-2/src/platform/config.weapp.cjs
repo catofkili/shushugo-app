@@ -15,6 +15,6 @@ module.exports = Object.freeze({
   paymentUrl: '',
   authUrl: '',
   termsVersion: '2026-09-22',
-  privacyVersion: '2026-09-27',
+  privacyVersion: '2026-11-13',
   reminderTemplateId: ''
 });

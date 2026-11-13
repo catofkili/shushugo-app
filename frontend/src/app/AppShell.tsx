@@ -10,6 +10,7 @@ import { CLOUD_SYNC_EVENT, getCloudSyncIssue, LEVEL_PLAN_TRIAL_EXPIRES_KEY, LEVE
 import { useApp, AppContextProvider, type AppContextValue } from "./AppContext";
 import { ReportPrompt } from "../components/ReportPrompt";
 import { FeedbackComposer } from "../components/FeedbackComposer";
+import { IntegrityReportConsent } from "../components/IntegrityReportConsent";
 import { recordDiagnosticOperation } from "../lib/diagnostics";
 import type { FeatureId } from "../lib/entitlements";
 
@@ -96,7 +97,7 @@ function GlobalOverlays({
   onDismissTrial,
   onViewPro
 }: Omit<AppShellProps, "context" | "children" | "className">) {
-  const { navigate, requireAccount, cloudSession, feedbackComposerOpen, closeFeedbackComposer } = useApp();
+  const { state, navigate, requireAccount, cloudSession, feedbackComposerOpen, closeFeedbackComposer } = useApp();
 
   return (
     <>
@@ -142,6 +143,10 @@ function GlobalOverlays({
       )}
       {/* 原来是写死的奶油底 + jp-ink：深色主题下浅底浅字；z-85 也压不过手机底栏（9999） */}
       {trialEndedOpen && <TrialEndedDialog onDismiss={onDismissTrial} onViewPro={onViewPro} />}
+      <IntegrityReportConsent
+        blocked={levelSetupOpen || authOpen || Boolean(paywallTarget) || trialEndedOpen || feedbackComposerOpen || state.page === "privacy-policy"}
+        onOpenPrivacy={() => navigate("privacy-policy")}
+      />
     </>
   );
 }

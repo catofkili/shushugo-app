@@ -352,23 +352,13 @@ const stashFailedDelta = async (): Promise<void> => {
   deltaNeedsProtection = false;
 };
 
-const reportedDeltaIssues = new Set<string>();
 export async function reportDeltaIssue(prefix: string, rows: number, error?: string): Promise<void> {
-  if (reportedDeltaIssues.has(prefix)) return;
-  reportedDeltaIssues.add(prefix);
-  // 只传固定错误类别及行数，不转发可能带 SQL 绑定值/学习内容的原始 Error。
+  // 报告组装按需加载；不从主包引用 tabs，避免把原本独属 vendors 的 renderer 复制进 tabs。
   try {
-    const { getAutoSendErrors, emitReportCandidate } = await import('./feedback');
-    const message = error === undefined ? `${prefix} rows=${rows}` : `${prefix} bytes=${rows} error=${error}`;
-    const diagnostics = {
-      appVersion: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '',
-      platform: isWechatFileStorage() ? 'wechat' as const : Capacitor.isNativePlatform() ? 'ios' as const : 'web' as const,
-      system: { name: '', version: '' }, route: '', recentErrors: [], perfMarks: [], recentRoutes: [], lastOperation: ''
-    };
-    if (getAutoSendErrors()) {
-      await (await import('./sync-api')).postFeedbackReport({ kind: 'error', message,
-        platform: diagnostics.platform, app_version: diagnostics.appVersion, route: '' });
-    } else emitReportCandidate({ kind: 'error', message, diagnostics });
+    const feedback = await import('./feedback');
+    const { postFeedbackReport } = await import('./sync-api');
+    await (await import(/* webpackMode: "lazy", webpackChunkName: "lazy/integrity-report" */ './integrity-report'))
+      .sendIntegrityReport(prefix, rows, error, feedback, postFeedbackReport);
   } catch { /* 上报失败不影响保全或启动。 */ }
 }
 

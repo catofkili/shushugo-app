@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("./sync-api", () => ({ postFeedbackReport: vi.fn() }));
 
 import { postFeedbackReport } from "./sync-api";
-import { claimErrorReport, flushPendingFeedback, submitFeedback } from "./feedback";
+import { claimErrorReport, flushPendingFeedback, getAutoSendErrors, getIntegrityReportChoice, setIntegrityReportChoice, submitFeedback } from "./feedback";
 
 class MemoryStorage implements Storage {
   private values = new Map<string, string>();
@@ -69,5 +69,27 @@ describe("serious error prompt threshold", () => {
     expect(claimErrorReport("error", "TypeError B", "settings", 10_001)).toBe(false);
     expect(claimErrorReport("hang", "卡住了 8 秒", "word", 10_002)).toBe(true);
     expect(claimErrorReport("error", "TypeError B", "settings", 10_000 + 24 * 60 * 60_000)).toBe(true);
+  });
+});
+
+describe("学习记录故障的本地选择", () => {
+  it("未选择为 null；开关保存 on/off，且不改变其他错误的自动发送", () => {
+    expect(getIntegrityReportChoice()).toBeNull();
+    setIntegrityReportChoice(true);
+    expect(localStorage.getItem("shushugo:integrity-report")).toBe("on");
+    expect(getIntegrityReportChoice()).toBe("on");
+    expect(getAutoSendErrors()).toBe(false);
+    setIntegrityReportChoice(false);
+    expect(localStorage.getItem("shushugo:integrity-report")).toBe("off");
+    expect(getIntegrityReportChoice()).toBe("off");
+  });
+
+  it("未知值和读取失败视为未选择，写入失败不抛错", () => {
+    localStorage.setItem("shushugo:integrity-report", "true");
+    expect(getIntegrityReportChoice()).toBeNull();
+    vi.spyOn(localStorage, "getItem").mockImplementation(() => { throw new Error("不可读"); });
+    vi.spyOn(localStorage, "setItem").mockImplementation(() => { throw new Error("不可写"); });
+    expect(getIntegrityReportChoice()).toBeNull();
+    expect(() => setIntegrityReportChoice(true)).not.toThrow();
   });
 });

@@ -6,6 +6,7 @@ import {
   PRIVACY_POLICY_TITLE,
   PRIVACY_POLICY_VERSION
 } from "../../frontend/src/lib/privacy-policy-content";
+
 import {
   USER_AGREEMENT_EFFECTIVE_DATE,
   USER_AGREEMENT_SECTIONS,
@@ -29,6 +30,9 @@ import {
   type CurrentAppleSubscription,
   type SubscriptionStatusResponse
 } from "./apple-subscription";
+
+// 旧版本只为让线上旧客户端还能新建账号，所有客户端都升到新版本后可删。
+export const ACCEPTED_PRIVACY_POLICY_VERSIONS = [PRIVACY_POLICY_VERSION, "2026-09-27"];
 
 export interface Env {
   DB: D1Database;
@@ -1036,7 +1040,7 @@ const register = async (request: Request, env: Env) => {
 
   if (!email.includes("@")) return json({ detail: "Email is invalid" }, 400);
   if (password.length < 8) return json({ detail: "Password must be at least 8 characters" }, 400);
-  if (body.terms_version !== USER_AGREEMENT_VERSION || body.privacy_version !== PRIVACY_POLICY_VERSION) {
+  if (body.terms_version !== USER_AGREEMENT_VERSION || !ACCEPTED_PRIVACY_POLICY_VERSIONS.includes(body.privacy_version ?? "")) {
     return json({ detail: "请阅读并同意当前版本的用户协议和隐私政策。", code: "CONSENT_REQUIRED" }, 400);
   }
 
@@ -1057,7 +1061,7 @@ const register = async (request: Request, env: Env) => {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).bind(
       id, email, passwordHash, salt, displayName, now, now,
-      now, USER_AGREEMENT_VERSION, PRIVACY_POLICY_VERSION, now
+      now, USER_AGREEMENT_VERSION, body.privacy_version, now
     ),
     env.DB.prepare(`
       INSERT INTO auth_identities (provider, provider_subject, user_id, email, created_at)
@@ -1217,7 +1221,7 @@ const appleLogin = async (request: Request, env: Env) => {
     return json({ ...(await sessionPayload(env, user, await createToken(env, user.id))), isNewAccount: false });
   }
 
-  if (body.terms_version !== USER_AGREEMENT_VERSION || body.privacy_version !== PRIVACY_POLICY_VERSION) {
+  if (body.terms_version !== USER_AGREEMENT_VERSION || !ACCEPTED_PRIVACY_POLICY_VERSIONS.includes(body.privacy_version ?? "")) {
     return json({ detail: "请阅读并同意当前版本的用户协议和隐私政策。", code: "CONSENT_REQUIRED" }, 400);
   }
   const email = normalizeEmail(claims.email);
@@ -1248,7 +1252,7 @@ const appleLogin = async (request: Request, env: Env) => {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).bind(
       id, email, inaccessiblePasswordHash, salt, displayName, now,
-      now, now, now, USER_AGREEMENT_VERSION, PRIVACY_POLICY_VERSION, now
+      now, now, now, USER_AGREEMENT_VERSION, body.privacy_version, now
     ),
     env.DB.prepare(`
       INSERT INTO auth_identities (provider, provider_subject, user_id, email, created_at)
@@ -1301,7 +1305,7 @@ const linkWechatSubjects = async (env: Env, userId: string, subjects: string[], 
   }
 };
 
-const createWechatUser = async (env: Env, subjects: string[], displayName?: string) => {
+const createWechatUser = async (env: Env, subjects: string[], privacyVersion: string, displayName?: string) => {
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   const salt = randomToken(16);
@@ -1315,7 +1319,7 @@ const createWechatUser = async (env: Env, subjects: string[], displayName?: stri
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).bind(
       id, email, inaccessiblePasswordHash, salt, displayName?.trim() || null, now,
-      now, now, now, USER_AGREEMENT_VERSION, PRIVACY_POLICY_VERSION, now
+      now, now, now, USER_AGREEMENT_VERSION, privacyVersion, now
     ),
     ...subjects.map((subject) => env.DB.prepare(`
       INSERT INTO auth_identities (provider, provider_subject, user_id, email, created_at)
@@ -1420,10 +1424,10 @@ const wechatLogin = async (request: Request, env: Env) => {
       code: "WECHAT_ACCOUNT_NOT_FOUND"
     }, 409);
   }
-  if (body.terms_version !== USER_AGREEMENT_VERSION || body.privacy_version !== PRIVACY_POLICY_VERSION) {
+  if (body.terms_version !== USER_AGREEMENT_VERSION || !ACCEPTED_PRIVACY_POLICY_VERSIONS.includes(body.privacy_version ?? "")) {
     return json({ detail: "请阅读并同意当前版本的用户协议和隐私政策。", code: "CONSENT_REQUIRED" }, 400);
   }
-  const user = await createWechatUser(env, subjects, body.display_name);
+  const user = await createWechatUser(env, subjects, body.privacy_version!, body.display_name);
   await rememberWechatSession(user.id);
   return json({ ...(await sessionPayload(env, user, await createToken(env, user.id))), isNewAccount: true });
 };
@@ -1461,7 +1465,7 @@ const linkWechatMini = async (request: Request, env: Env) => {
     terms_version?: string;
     privacy_version?: string;
   }>(request);
-  if (body.terms_version !== USER_AGREEMENT_VERSION || body.privacy_version !== PRIVACY_POLICY_VERSION) {
+  if (body.terms_version !== USER_AGREEMENT_VERSION || !ACCEPTED_PRIVACY_POLICY_VERSIONS.includes(body.privacy_version ?? "")) {
     return json({ detail: "请先阅读并同意当前版本的用户协议和隐私政策。", code: "CONSENT_REQUIRED" }, 400);
   }
   const email = normalizeEmail(body.email);
@@ -1483,8 +1487,8 @@ const linkWechatMini = async (request: Request, env: Env) => {
   const subjects = wechatIdentitySubjects("mini", mini.openid, mini.unionid);
   await linkWechatSubjects(env, user.id, subjects, user.email);
   const now = new Date().toISOString();
-  await env.DB.prepare("UPDATE users SET last_login = ?, email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?")
-    .bind(now, now, user.id).run();
+  await env.DB.prepare("UPDATE users SET last_login = ?, email_verified_at = COALESCE(email_verified_at, ?), terms_version = ?, privacy_version = ?, consented_at = ? WHERE id = ?")
+    .bind(now, now, USER_AGREEMENT_VERSION, body.privacy_version, now, user.id).run();
   const linkedUser = await env.DB.prepare(`
     SELECT id, email, password_hash, password_salt, display_name, email_verified_at
     FROM users WHERE id = ?
@@ -1555,13 +1559,13 @@ const wechatAppLogin = async (request: Request, env: Env) => {
     return json({ ...(await sessionPayload(env, user, await createToken(env, user.id))), isNewAccount: false });
   }
 
-  if (body.terms_version !== USER_AGREEMENT_VERSION || body.privacy_version !== PRIVACY_POLICY_VERSION) {
+  if (body.terms_version !== USER_AGREEMENT_VERSION || !ACCEPTED_PRIVACY_POLICY_VERSIONS.includes(body.privacy_version ?? "")) {
     return json({
       detail: "首次使用微信登录前，请先确认协议；已有收集日账号应先登录原账号，再关联微信，避免产生两个账号。",
       code: "CONSENT_REQUIRED"
     }, 400);
   }
-  const user = await createWechatUser(env, subjects, body.display_name);
+  const user = await createWechatUser(env, subjects, body.privacy_version!, body.display_name);
   return json({ ...(await sessionPayload(env, user, await createToken(env, user.id))), isNewAccount: true });
 };
 

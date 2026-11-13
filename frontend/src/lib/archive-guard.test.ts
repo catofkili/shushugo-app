@@ -47,7 +47,7 @@ vi.mock('@capacitor/filesystem', () => ({ Directory: { Library: 'LIBRARY' }, Enc
   deleteFile: async ({ path }: { path: string }) => { io.deleted.push(path); io.files.delete(path); }
 } }));
 vi.mock('./sync-api', () => ({ postFeedbackReport: io.post, requestCloudAutoSync: vi.fn() }));
-vi.mock('./feedback', () => ({ getAutoSendErrors: () => io.autoSend, emitReportCandidate: io.candidate }));
+vi.mock('./feedback', () => ({ getAutoSendErrors: () => io.autoSend, getIntegrityReportChoice: () => null, emitReportCandidate: io.candidate }));
 
 const MAIN = 'masternihongo/nihongo.db';
 const TMP = `${MAIN}.tmp`;

@@ -29,6 +29,9 @@ class FakeStatement {
     }
     if (this.sql.includes("FROM entitlements")) return null;
     if (this.sql.includes("FROM users WHERE id = ?")) return this.db.users.get(this.params[0]) ?? null;
+    if (this.sql.includes("FROM users WHERE email = ?")) return [...this.db.users.values()].find(user => user.email === this.params[0]) ?? null;
+    if (this.sql.includes("FROM auth_email_tokens")) return this.db.emailTokens.get(this.params[0]) ?? null;
+    if (this.sql.includes("FROM auth_identities") && this.sql.includes("provider = 'apple'")) return this.db.identities.get(`apple:${this.params[0]}`) ?? null;
     return null;
   }
 
@@ -66,12 +69,18 @@ class FakeStatement {
 
   async run() {
     if (this.sql.startsWith("INSERT INTO users")) {
-      const [id, email, password_hash, password_salt, display_name, email_verified_at] = this.params;
-      this.db.users.set(id, { id, email, password_hash, password_salt, display_name, email_verified_at });
+      const columns = this.sql.match(/^INSERT INTO users \((.*?)\)/)[1].split(",").map(column => column.trim());
+      const user = Object.fromEntries(columns.map((column, index) => [column, this.params[index]]));
+      this.db.users.set(user.id, user);
+    } else if (this.sql.startsWith("UPDATE users SET last_login") && this.sql.includes("privacy_version = ?")) {
+      const [last_login, email_verified_at, terms_version, privacy_version, consented_at, id] = this.params;
+      Object.assign(this.db.users.get(id), { last_login, email_verified_at, terms_version, privacy_version, consented_at });
     } else if (this.sql.includes("INSERT") && this.sql.includes("INTO auth_identities")) {
       const [provider_subject, user_id, email] = this.params;
-      if (!this.db.identities.has(provider_subject)) {
-        this.db.identities.set(provider_subject, { provider: "wechat", provider_subject, user_id, email });
+      const provider = this.sql.match(/VALUES \('(\w+)'/)[1];
+      const key = provider === "wechat" ? provider_subject : `${provider}:${provider_subject}`;
+      if (!this.db.identities.has(key)) {
+        this.db.identities.set(key, { provider, provider_subject, user_id, email });
       }
     } else if (this.sql.startsWith("INSERT INTO sessions")) {
       this.db.sessions.set(this.params[0], this.params[1]);
@@ -85,6 +94,7 @@ class FakeD1 {
     this.users = new Map();
     this.identities = new Map();
     this.sessions = new Map();
+    this.emailTokens = new Map();
   }
   addUser(id, email, subjects = []) {
     this.users.set(id, { id, email, password_hash: "hash", password_salt: "salt", display_name: id, email_verified_at: futureDate });
@@ -125,15 +135,32 @@ const env = {
 };
 
 const originalFetch = globalThis.fetch;
+// 用本地密钥走真实签名校验；不请求 Apple / 微信，也不跳过身份校验。
+const applePair = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048,
+  publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
+const appleKey = { ...await crypto.subtle.exportKey("jwk", applePair.publicKey), kid: "consent-test", alg: "RS256" };
+const appleToken = async subject => {
+  const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const data = `${encode({ alg: "RS256", kid: appleKey.kid })}.${encode({ sub: subject, iss: "https://appleid.apple.com",
+    aud: "consent-test", exp: Math.floor(Date.now() / 1000) + 600, email: `${subject}@example.com`, email_verified: true,
+    jti: crypto.randomUUID() })}`;
+  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", applePair.privateKey, Buffer.from(data));
+  return `${data}.${Buffer.from(signature).toString("base64url")}`;
+};
+env.APPLE_SIGN_IN_CLIENT_ID = "consent-test";
 globalThis.fetch = async (input) => {
   const url = new URL(String(input));
+  if (url.href === "https://appleid.apple.com/auth/keys") return Response.json({ keys: [appleKey] });
   if (url.pathname.endsWith("/sns/jscode2session")) {
     assert.equal(url.searchParams.get("appid"), "mini-id");
+    const code = url.searchParams.get("js_code");
+    if (code.startsWith("consent-")) return Response.json({ openid: code, unionid: code, session_key: "test-session" });
     return Response.json({ openid: "mini-old", unionid: "union-legacy", session_key: "mini-session" });
   }
   if (url.pathname.endsWith("/sns/oauth2/access_token")) {
     assert.equal(url.searchParams.get("appid"), "mobile-id");
     const code = url.searchParams.get("code");
+    if (code.startsWith("consent-")) return Response.json({ openid: code, unionid: code });
     if (code === "missing-union") return Response.json({ openid: "mobile-no-union", scope: "snsapi_base" });
     if (code === "link") return Response.json({ openid: "mobile-link", unionid: "union-link", scope: "snsapi_userinfo" });
     if (code === "conflict") return Response.json({ openid: "mobile-conflict", unionid: "union-conflict", scope: "snsapi_userinfo" });
@@ -171,6 +198,7 @@ try {
   assert.deepEqual(created.authProviders, ["wechat"], "openid + unionid aliases must still expose one provider");
   assert.equal(db.identities.get("unionid:union-new").user_id, created.user_id);
   assert.equal(db.identities.get("mobile-openid:mobile-new").user_id, created.user_id);
+  assert.equal(db.users.get(created.user_id).privacy_version, legal.privacy.version);
 
   response = await post("/api/auth/wechat-app", { code: "new-login-again" });
   assert.equal(response.status, 200, await response.clone().text());
@@ -199,7 +227,42 @@ try {
   assert.equal(response.status, 409);
   assert.equal((await response.json()).code, "WECHAT_IDENTITY_CONFLICT");
 
-  console.log("OK Worker WeChat auth: mobile login/link, unionid requirement, legacy mini upgrade, conflict stop");
+  // 五个校验入口：新旧隐私版本都成功且如实记录，未知/缺失版本与旧用户协议仍拒绝。
+  assert.equal(legal.privacy.version, "2026-11-13");
+  assert.match(await (await call("/privacy")).text(), /学习记录故障上报/);
+  for (const [index, [privacy, terms]] of [
+    [legal.privacy.version, legal.terms.version], ["2026-09-27", legal.terms.version],
+    ["unknown", legal.terms.version], [undefined, legal.terms.version], [legal.privacy.version, "old-terms"]
+  ].entries()) {
+    for (const route of ["register", "apple", "wechat", "wechat-app", "link-wechat"]) {
+      const subject = `consent-${route}-${index}`;
+      const body = { code: subject, terms_version: terms, privacy_version: privacy };
+      if (route === "register") Object.assign(body, { email: `${subject}@example.com`, password: "test-password" });
+      if (route === "apple") body.identity_token = await appleToken(subject);
+      if (route === "wechat") body.create_account = true;
+      if (route === "link-wechat") {
+        db.addUser(subject, `${subject}@example.com`);
+        db.emailTokens.set(subject, { id: subject, token_hash: tokenHash("123456"), expires_at: futureDate, attempts: 0 });
+        Object.assign(body, { email: `${subject}@example.com`, email_code: "123456" });
+      }
+      const usersBefore = db.users.size;
+      const result = await post(`/api/auth/${route}`, body);
+      const payload = await result.json();
+      const accepted = index < 2;
+      assert.equal(result.status, accepted ? 200 : 400, `${route}/${index}: ${JSON.stringify(payload)}`);
+      if (accepted) {
+        const user = db.users.get(payload.user_id);
+        assert.equal(user.privacy_version, privacy, `${route} 必须记录客户端实际同意的版本`);
+        assert.equal(user.terms_version, legal.terms.version);
+        assert.ok(user.consented_at);
+      } else {
+        assert.equal(payload.code, "CONSENT_REQUIRED");
+        assert.equal(db.users.size, usersBefore);
+      }
+    }
+  }
+
+  console.log("OK Worker WeChat auth: mobile login/link, unionid requirement, legacy mini upgrade, conflict stop; 五个入口的新旧协议记录与拒绝边界");
 } finally {
   globalThis.fetch = originalFetch;
   rmSync(outdir, { recursive: true, force: true });

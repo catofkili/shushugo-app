@@ -37,7 +37,7 @@ import {
 import { importExternalWordList, previewExternalWordList } from "../lib/word-list-import";
 import { MascotSay } from "../components/MascotSay";
 import { yieldToPaint } from "../lib/yield-to-paint";
-import { getAutoSendErrors, setAutoSendErrors } from "../lib/feedback";
+import { getAutoSendErrors, setAutoSendErrors, getIntegrityReportChoice, setIntegrityReportChoice } from "../lib/feedback";
 import { notifyProgressUpdated } from "../lib/progress-events";
 
 interface SettingsPageProps {
@@ -116,6 +116,7 @@ export function SettingsPage({ onBack: _onBack, onRequireAuth }: SettingsPagePro
   const entitlements = useEntitlements();
   const [preferences, setPreferences] = useState<StudyPreferences>(defaultStudyPreferences);
   const [autoSendErrors, setAutoSendErrorsState] = useState(getAutoSendErrors);
+  const [integrityReport, setIntegrityReportState] = useState(() => getIntegrityReportChoice() === "on");
   // 有哪些声音可选要问磁盘(音频库是构建产物,可能一个都没生成)
   const [voices, setVoices] = useState<AudioVoice[]>([]);
   // null = 还没量出来。别拿 0 B 冒充答案 —— 用户会以为数据丢了。
@@ -415,6 +416,21 @@ export function SettingsPage({ onBack: _onBack, onRequireAuth }: SettingsPagePro
               onChange={(enabled) => {
                 setAutoSendErrorsState(enabled);
                 setAutoSendErrors(enabled);
+              }}
+            />
+          </div>
+          <div className="w7-row w7-row-plain flex items-center gap-3 px-4 py-3">
+            <AlertTriangle size={20} className="shrink-0 text-[var(--ds-ink-2)]" />
+            <div className="min-w-0 flex-1 text-left">
+              <p className="block text-[15px] font-bold text-white">学习记录故障自动上报</p>
+              <p className="mt-1 block text-xs text-white/50">关闭后，每次发送前都会询问你。</p>
+            </div>
+            <SettingsSwitch
+              label="学习记录故障自动上报"
+              checked={integrityReport}
+              onChange={(enabled) => {
+                setIntegrityReportState(enabled);
+                setIntegrityReportChoice(enabled);
               }}
             />
           </div>
