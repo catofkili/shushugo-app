@@ -1,16 +1,10 @@
-import { firstValue, studyDayEnd } from "../lib/database/db-utils";
-import { forecastPriorReleases, pendingPriorSql, PRIOR_ENTITIES } from "../lib/prior-pacing";
-import { getJlptPlanStatus } from "../lib/jlpt/status";
-import { predictLoad, type LoadKind } from "../lib/plan/load-model";
-import { getStudyPreferences } from "../lib/studyPreferences";
+import { firstValue } from "../lib/database/db-utils";
+import type { JlptPlanStatus } from "../lib/jlpt/status";
+import { predictExamLoad } from "../lib/plan/exam-load";
 import { MascotSay } from "./MascotSay";
 import { useEntitlements } from "../hooks/useEntitlements";
 
-const TABLES: Record<LoadKind, string> = {
-  words: "progress", grammar: "grammar_progress", kanji: "kanji_char_memory", confusion: "confusion_progress"
-};
-
-const prediction = (isPro: boolean) => {
+const prediction = (status: JlptPlanStatus, isPro: boolean) => {
   const firstReview = firstValue<string>(`
     SELECT MIN(reviewed_on) FROM (
       SELECT reviewed_on FROM reviews UNION ALL SELECT reviewed_on FROM grammar_reviews
@@ -18,39 +12,16 @@ const prediction = (isPro: boolean) => {
     )
   `, [], "");
   if (!firstReview || Date.now() - Date.parse(firstReview) < 7 * 86_400_000) return null;
-  const prefs = getStudyPreferences();
-  const status = getJlptPlanStatus();
-  const ends = Array.from({ length: 8 * 7 }, (_, index) => {
-    const end = studyDayEnd(); end.setDate(end.getDate() + index); return end;
-  });
-  const priorLoads = Object.fromEntries((Object.keys(TABLES) as LoadKind[]).map((kind) => [kind, forecastPriorReleases(kind, ends)])) as Record<LoadKind, number[]>;
-  const existingDuePerWeek = Array.from({ length: 8 }, (_, index) => {
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-    start.setDate(start.getDate() + index * 7);
-    const end = new Date(start);
-    end.setDate(end.getDate() + 7);
-    return Object.fromEntries((Object.keys(TABLES) as LoadKind[]).map((kind) => [kind, !isPro && kind !== "words" ? 0 : firstValue<number>(
-      `SELECT COUNT(*) FROM ${TABLES[kind]} WHERE known_forever = 0 AND fsrs_due >= ? AND fsrs_due < ?
-        AND NOT ${pendingPriorSql(kind, `${TABLES[kind]}.${PRIOR_ENTITIES[kind].idColumn}`)}`,
-      [start.toISOString(), end.toISOString()], 0
-    ) + priorLoads[kind].slice(index * 7, (index + 1) * 7).reduce((sum, value) => sum + value, 0)])) as Record<LoadKind, number>;
-  });
-  return predictLoad({
-    dailyNew: { words: prefs.dailyGoal, grammar: isPro ? prefs.grammarDailyGoal : 0, kanji: isPro ? prefs.kanjiDailyGoal : 0, confusion: isPro ? prefs.confusionDailyGoal : 0 },
-    existingDuePerWeek,
-    intakeDaysLeft: status.plan.intakeDaysLeft,
-    weeks: 8
-  });
+  return predictExamLoad({ status, isPro });
 };
 
 const TIER = { light: "轻松", steady: "稳妥", heavy: "压力不小", aggressive: "激进" } as const;
 const LOAD_STICKER = { light: "scene-stretch", steady: "scene-book", heavy: "mood-fired-up", aggressive: "mood-dizzy" } as const;
 
-export function LoadCurve() {
+export function LoadCurve({ status }: { status: JlptPlanStatus }) {
   const entitlements = useEntitlements();
   let load;
-  try { load = prediction(entitlements.isPro); } catch { return null; }
+  try { load = prediction(status, entitlements.isPro); } catch { return null; }
   if (!load) return null;
   const max = Math.max(1, ...load.perWeek.map((week) => week.minutes));
   const peak = load.perWeek[load.peakWeek - 1];

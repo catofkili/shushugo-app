@@ -7,20 +7,21 @@ import { collocationWordSql, newWordEligibleSql, wordLearningScopeSql, wordStart
  *
  * 复习那一半：单词走 reviewCap（0 = 自动、-1 = 不限、n = 上限）；另外三种各自一个 cap（0 = 该类默认上限、-1 = 不出复习，见 planReviewLimit）。
  */
-import { defaultStudyPreferences, getEffectiveStudyPreferences, getStudyPreferences, kanaGatePending, saveStudyPreferences, PLAN_REVIEW_DISABLED, REVIEW_CAP_UNLIMITED, type StudyPreferences } from "./studyPreferences";
+import { defaultStudyPreferences, getEffectiveStudyPreferences, getStudyPreferences, isPostExamLightActive, kanaGatePending, preExamNewPaused, saveStudyPreferences, PLAN_REVIEW_DISABLED, REVIEW_CAP_UNLIMITED, type StudyPreferences } from "./studyPreferences";
 import { getJlptPlanStatus } from "./jlpt/status";
+import { getEntitlements } from "./entitlements";
 import { levelsInScope, JLPT_TARGETS, type JlptTarget } from "./jlpt/plan";
 import { firstValue, rowsFor, studyDayEnd } from "./study-core";
 import { kanjiCharPool, kanjiCharPriorCount } from "./kanji-char-cards";
 import { confusionCardPool, confusionPriorCount } from "./confusion-cards";
 import { autoPlanReviewCap, dailyReviewCap, planReviewLimit, type PlanReviewKind } from "./review-budget";
 import { plannedDueCount, WORD_FSRS } from "./fsrs-store";
-import { forecastPriorReleases, priorIdsForEntity, pendingPriorSql, PRIOR_ENTITIES } from "./prior-pacing";
+import { priorIdsForEntity } from "./prior-pacing";
 import { grammarReviewPool, PLAN_GRAMMAR_LEVEL } from "./grammar-quiz";
 import { getDailyReliefProgress } from "./word-api/daily-relief";
 import { getDailyTailProgress } from "./word-api/daily-tail";
 import { effectiveStartingLevel, getLevelPlanSettings } from "./level-plan";
-import { predictLoad, type LoadKind } from "./plan/load-model";
+import { predictExamLoad } from "./plan/exam-load";
 import { previewLevelPlan } from "./plan/content-matrix";
 import { parseExamDate } from "./jlpt/exam-dates";
 import { kanaComplete } from "./kana-progress";
@@ -55,6 +56,7 @@ export interface DailyPlanView {
   total: number;
   segments: PlanSegment[];
   daysLeft: number;
+  freshPaused?: boolean;
   /** 按 SECONDS_PER_CARD 算的预计用时（分钟） */
   minutes: number;
   /** 单词复习那段里掺着的减负 + 压轴数（写回时要减掉的正是渲染时加上的这一份） */
@@ -129,6 +131,7 @@ const autoReview = (kind: PlanKind, due: number, extra: number) =>
 
 export const dailyPlanView = (prefs: StudyPreferences = getEffectiveStudyPreferences()): DailyPlanView => {
   const status = getJlptPlanStatus();
+  const freshPaused = preExamNewPaused() || isPostExamLightActive();
   const target = prefs.jlptTarget;
   const rank = LEVEL_RANK[target] ?? 2;
   const intakeDays = status.plan.intakeDaysLeft;
@@ -147,30 +150,30 @@ export const dailyPlanView = (prefs: StudyPreferences = getEffectiveStudyPrefere
       // 建议复习数 = 自动档会给的数，不是今天到期的全部（2026-11-13）。原来写的是全部到期：
       // 作者库到期 1,981 时面板显示「复习 150（建议 ≥ 1981）」并标「偏少」，点「补到建议值」
       // 就把 1981 写成长期固定上限 —— 和一键安排把 621 写死是同一个坑的另一个入口。四段同理。
-      suggest: { fresh: status.plan.newWords, review: autoReview("words", wordDue, extras + priorExtras.words) }
+      suggest: { fresh: freshPaused ? 0 : status.plan.newWords, review: autoReview("words", wordDue, extras + priorExtras.words) }
     },
     {
       kind: "grammar", label: PLAN_LABELS.grammar,
       fresh: prefs.grammarDailyGoal, review: grammarReviewPool(PLAN_GRAMMAR_LEVEL, prefs.grammarReviewCap).review,
       pool: grammar,
-      suggest: { fresh: status.plan.newGrammar, review: autoReview("grammar", grammar.due, priorExtras.grammar) }
+      suggest: { fresh: freshPaused ? 0 : status.plan.newGrammar, review: autoReview("grammar", grammar.due, priorExtras.grammar) }
     },
     {
       kind: "kanji", label: PLAN_LABELS.kanji,
       fresh: prefs.kanjiDailyGoal, review: pick(prefs.kanjiReviewCap, kanji.due - priorExtras.kanji, "kanji") + priorExtras.kanji,
       pool: kanji,
-      suggest: { fresh: intakeDays > 0 ? amortize(kanji.unseen, intakeDays) : 0, review: autoReview("kanji", kanji.due, priorExtras.kanji) }
+      suggest: { fresh: !freshPaused && intakeDays > 0 ? amortize(kanji.unseen, intakeDays) : 0, review: autoReview("kanji", kanji.due, priorExtras.kanji) }
     },
     {
       kind: "confusion", label: PLAN_LABELS.confusion,
       fresh: prefs.confusionDailyGoal, review: pick(prefs.confusionReviewCap, confusion.due - priorExtras.confusion, "confusion") + priorExtras.confusion,
       pool: confusion,
-      suggest: { fresh: intakeDays > 0 ? amortize(confusion.unseen, intakeDays) : 0, review: autoReview("confusion", confusion.due, priorExtras.confusion) }
+      suggest: { fresh: !freshPaused && intakeDays > 0 ? amortize(confusion.unseen, intakeDays) : 0, review: autoReview("confusion", confusion.due, priorExtras.confusion) }
     }
   ];
   const total = segments.reduce((sum, segment) => sum + segment.fresh + segment.review, 0);
   const minutes = Math.round(segments.reduce((sum, segment) => sum + (segment.fresh + segment.review) * SECONDS_PER_CARD[segment.kind], 0) / 60);
-  return { total, segments, daysLeft: status.plan.daysLeft, minutes, wordExtras: extras, priorExtras };
+  return { total, segments, daysLeft: status.plan.daysLeft, minutes, wordExtras: extras, priorExtras, freshPaused };
 };
 
 type Fresh = Record<PlanKind, number>;
@@ -195,7 +198,7 @@ export const arrangedPlan = (view: DailyPlanView): DailyPlan => {
   const fresh = baselineFresh();
   return Object.fromEntries(view.segments.map(({ kind, pool }) => {
     const review = autoReview(kind, pool.due, (view.priorExtras?.[kind] ?? 0) + (kind === "words" ? view.wordExtras : 0));
-    return [kind, { fresh: fresh[kind], review, keep: [review, 0] }];
+    return [kind, { fresh: view.freshPaused ? 0 : fresh[kind], review, keep: [review, 0] }];
   })) as DailyPlan;
 };
 
@@ -224,27 +227,29 @@ export const stampPlanCaps = <T extends DailyPlan>(plan: T): T => {
  */
 export const saveDailyPlan = (next: DailyPlan, standing = false, shown: DailyPlanView = dailyPlanView()) => {
   const prefs = getStudyPreferences();
-  if (standing) {
+  const savedFresh = freshOf(prefs);
+  const fresh = (kind: PlanKind) => shown.freshPaused ? savedFresh[kind] : next[kind].fresh;
+  if (standing && !shown.freshPaused) {
     try { localStorage.setItem(BASELINE_KEY, JSON.stringify(Object.fromEntries(PLAN_KINDS.map((kind) => [kind, next[kind].fresh])))); } catch { /* 存不下就用默认档 */ }
   }
   const shownOf = (kind: PlanKind) => shown.segments.find((segment) => segment.kind === kind)?.review ?? 0;
   const keepOr = (kind: PlanKind, current: number) => {
     const item = next[kind];
     if (item.review === item.keep?.[0]) return item.keep[1];
-    if (item.fresh + item.review === 0) return PLAN_REVIEW_DISABLED;
+    if (!shown.freshPaused && item.fresh + item.review === 0) return PLAN_REVIEW_DISABLED;
     if (item.review === shownOf(kind)) return current;
     const ordinary = item.review - (shown.priorExtras?.[kind] ?? 0);
     return ordinary > 0 ? ordinary : PLAN_REVIEW_DISABLED;
   };
   saveStudyPreferences({
     ...prefs,
-    dailyGoal: next.words.fresh,
+    dailyGoal: fresh("words"),
     reviewCap: next.words.review === next.words.keep?.[0] ? next.words.keep[1] : next.words.review === shownOf("words") ? prefs.reviewCap : Math.max(1, next.words.review - shown.wordExtras - (shown.priorExtras?.words ?? 0)),
-    grammarDailyGoal: next.grammar.fresh,
+    grammarDailyGoal: fresh("grammar"),
     grammarReviewCap: keepOr("grammar", prefs.grammarReviewCap),
-    kanjiDailyGoal: next.kanji.fresh,
+    kanjiDailyGoal: fresh("kanji"),
     kanjiReviewCap: keepOr("kanji", prefs.kanjiReviewCap),
-    confusionDailyGoal: next.confusion.fresh,
+    confusionDailyGoal: fresh("confusion"),
     confusionReviewCap: keepOr("confusion", prefs.confusionReviewCap)
   });
 };
@@ -282,17 +287,19 @@ export const learnedLevel = (): JlptTarget | null => {
  * 用时按 SECONDS_PER_CARD 固定值算，不看用户历史。
  */
 export const examPreset = (target: JlptTarget) => {
-  const status = getJlptPlanStatus();
+  const now = new Date();
+  const status = getJlptPlanStatus(now);
   const settings = getLevelPlanSettings();
   const expected = settings ? previewCurrentLevelPlan({
     startingLevel: settings.startingLevel,
     familiarity: settings.familiarity,
     target,
     examDate: status.examDate,
+    today: now,
     startedOn: parseExamDate(settings.startedOn) ?? undefined,
     kanaCompleted: settings.startingLevel === "kana-none" && kanaComplete()
   }) : null;
-  const intakeDays = expected?.intakeDays ?? status.plan.intakeDaysLeft;
+  const intakeDays = Math.min(expected?.intakeDays ?? Infinity, status.plan.intakeDaysLeft);
   const targetRank = JLPT_TARGETS.indexOf(target);
   const levels = JLPT_TARGETS.slice(0, targetRank + 1).map((level) => `'${level}'`).join(", ");
   const unseenWords = expected?.content.words ?? firstValue<number>(`
@@ -320,28 +327,9 @@ export const examPreset = (target: JlptTarget) => {
     confusion: { fresh: expected?.daily.confusion ?? Math.min(20, amortize(confusionUnseen, intakeDays)), review: confusion.due }
   };
   const minutes = Math.round(PLAN_KINDS.reduce((sum, kind) => sum + (plan[kind].fresh + plan[kind].review) * SECONDS_PER_CARD[kind], 0) / 60);
-  const dueTables: Record<LoadKind, string> = { words: "progress", grammar: "grammar_progress", kanji: "kanji_char_memory", confusion: "confusion_progress" };
-  const ends = Array.from({ length: 8 * 7 }, (_, index) => {
-    const end = studyDayEnd(); end.setDate(end.getDate() + index); return end;
-  });
-  const priorLoads = Object.fromEntries(PLAN_KINDS.map((kind) => [kind, forecastPriorReleases(kind, ends)])) as Record<PlanKind, number[]>;
-  const existingDuePerWeek = Array.from({ length: 8 }, (_, index) => {
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-    start.setDate(start.getDate() + index * 7);
-    const end = new Date(start);
-    end.setDate(end.getDate() + 7);
-    return Object.fromEntries((Object.keys(dueTables) as LoadKind[]).map((kind) => [kind, firstValue<number>(
-      `SELECT COUNT(*) FROM ${dueTables[kind]} WHERE known_forever = 0 AND fsrs_due >= ? AND fsrs_due < ?
-        AND NOT ${pendingPriorSql(kind, `${dueTables[kind]}.${PRIOR_ENTITIES[kind].idColumn}`)}`,
-      [start.toISOString(), end.toISOString()], 0
-    ) + priorLoads[kind].slice(index * 7, (index + 1) * 7).reduce((sum, value) => sum + value, 0)])) as Record<LoadKind, number>;
-  });
-  const load = predictLoad({
-    dailyNew: Object.fromEntries(PLAN_KINDS.map((kind) => [kind, plan[kind].fresh])) as Record<LoadKind, number>,
-    existingDuePerWeek,
-    intakeDaysLeft: intakeDays,
-    weeks: 8
+  const load = predictExamLoad({
+    status, isPro: getEntitlements().isPro, now,
+    proposed: { dailyNew: { words: plan.words.fresh, grammar: plan.grammar.fresh, kanji: plan.kanji.fresh, confusion: plan.confusion.fresh }, intakeDaysLeft: intakeDays }
   });
   return { plan, minutes, load, daysLeft: status.plan.daysLeft, intakeDays, remaining: { words: unseenWords, grammar: unseenGrammar, kanji: kanjiUnseen, confusion: confusionUnseen }, expected };
 };

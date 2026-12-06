@@ -21,7 +21,8 @@ vi.mock("./database", () => ({
 }));
 
 import { applyExamPreset, arrangedPlan, dailyPlanView, examPreset, hasPendingPlanTotal, learnedLevel, previewCurrentLevelPlan, saveDailyPlan, segmentLength, stampPlanCaps, PLAN_KINDS } from "./daily-plan";
-import { getStudyPreferences } from "./studyPreferences";
+import { ensureJlptPlanAnchor, getStudyPreferences } from "./studyPreferences";
+import { hydrateLevelPlanPreferences } from "./level-plan";
 import { loadKanjiCharData, materializeKanjiChars } from "./kanji-char-cards";
 import { materializeConfusionCards } from "./confusion-cards";
 import { autoPlanReviewCap, dailyReviewCap } from "./review-budget";
@@ -63,6 +64,35 @@ describe("每日学习量：视图 / 写回 / 备考一键", () => {
     expect(shares[0]).toBeLessThan(0.5);
     expect(Math.min(...shares)).toBeGreaterThan(0.1);
     expect(segmentLength(0)).toBe(0);
+  });
+
+  it("距考试 15 天只改复习，老计划保持空锚点和停新", () => {
+    const before = store.get("mn-study-preferences");
+    dailyPlanView(); // 先完成可能需要事务的首次开库回填。
+    vi.useFakeTimers({ toFake: ["Date"] });
+    testDb.run("SAVEPOINT old_exam_plan");
+    try {
+      vi.setSystemTime(new Date(2026, 10, 21, 12));
+      store.set("mn-study-preferences", JSON.stringify({ jlptExamDate: "2026-12-06", dailyGoal: 30 }));
+      testDb.run(`INSERT OR REPLACE INTO app_state (key,value) VALUES
+        ('starting_level','kana'), ('type_familiarity','{}'), ('jlpt_plan_exam_date','2026-12-06')`);
+      const shown = dailyPlanView();
+      const plan = Object.fromEntries(shown.segments.map(({ kind, fresh, review }) => [kind, { fresh, review }])) as ReturnType<typeof arrangedPlan>;
+      saveDailyPlan({ ...plan, words: { ...plan.words, review: 12 } }, false, shown);
+      expect(getStudyPreferences()).toMatchObject({ jlptPlanStartedOn: "", dailyGoal: 30, reviewCap: 12 });
+      expect(dailyPlanView().freshPaused).toBe(true);
+
+      hydrateLevelPlanPreferences();
+      ensureJlptPlanAnchor();
+      expect(getStudyPreferences().jlptPlanStartedOn).toBe("");
+      expect(dailyPlanView().freshPaused).toBe(true);
+    } finally {
+      testDb.run("ROLLBACK TO old_exam_plan");
+      testDb.run("RELEASE old_exam_plan");
+      if (before === undefined) store.delete("mn-study-preferences");
+      else store.set("mn-study-preferences", before);
+      vi.useRealTimers();
+    }
   });
 
   it("写回落进偏好；复习数没动的段 cap 原样留着（0 = 自动 / 到期全出 不被写死）；动了才存", () => {

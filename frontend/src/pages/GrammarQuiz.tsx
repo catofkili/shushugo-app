@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ComboBadge } from "../components/ComboBadge";
 import { playKnow, playDontKnow } from "../lib/zoo-sounds";
 import { triggerMemoryHaptic } from "../lib/haptics";
-import { getStudyPreferences } from "../lib/studyPreferences";
+import { getStudyPreferences, preExamNewPaused } from "../lib/studyPreferences";
 import { getDatabase } from "../lib/database";
 import { ArrowLeft, ListOrdered, Plus, Undo2 } from "lucide-react";
 import type { JLPTLevel } from "../types/grammar";
@@ -214,13 +214,13 @@ export const GrammarQuiz = ({ initialLevel, onBack }: GrammarQuizProps) => {
               到期的 {total} 条都过关了，剩下的 FSRS 排在后面几天
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <button
+              {!preExamNewPaused() && <button
                 onClick={encore}
                 className="focus-ring zoo-pop inline-flex items-center gap-1 rounded-2xl bg-[#81D8CF] px-5 py-3 text-sm font-bold !text-[#2f3333]"
               >
                 <Plus size={16} />
                 再学 {GRAMMAR_ENCORE_SIZE} 条新的
-              </button>
+              </button>}
               <button
                 onClick={() => setShowRanking(true)}
                 className="focus-ring rounded-2xl border border-white/20 bg-[#81D8CF]/10 px-5 py-3 text-sm font-bold hover:bg-[#81D8CF]/15"

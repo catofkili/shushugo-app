@@ -293,6 +293,27 @@ describe("语法考题（和单词同一套 FSRS）", () => {
     expect(extended.remaining).toBe(5);
   });
 
+  it.each([new Date(2026, 10, 19, 2), new Date(2026, 11, 4, 2), new Date(2026, 11, 6, 2)])(
+    "JLPT 停新期间 %s 不出新语法，也不追加加餐额度", (now) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(now);
+        prefStore.set("mn-study-preferences", JSON.stringify({
+          jlptExamDate: "2026-12-06", jlptPlanStartedOn: "2026-09-26", grammarDailyGoal: 3
+        }));
+        const oldEncore = JSON.stringify({ day: today(), count: 5 });
+        testDb.run("INSERT INTO grammar_state (key, value) VALUES (?, ?)", [`quiz_encore:${LEVEL}`, oldEncore]);
+
+        expect(grammarNewQuota(LEVEL)).toBe(0);
+        expect(getGrammarQuizSession(LEVEL).card).toBeNull();
+        expect(extendGrammarQuizPlan(LEVEL).card).toBeNull();
+        expect(testDb.exec("SELECT value FROM grammar_state WHERE key = ?", [`quiz_encore:${LEVEL}`])[0].values).toEqual([[oldEncore]]);
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+  );
+
   it("卡上带着「接续标在 `～` 头上」那一段（判据在 grammar-formation）", () => {
     const annotated = (["N5", "N4", "N3", "N2", "N1"] as const)
       .flatMap((level) => grammarQuizRanking(level))

@@ -163,6 +163,10 @@ export const createCardLog = (config: CardLogConfig) => {
     ensure();
     const db = getDatabase();
     if (firstValue<number>(`SELECT COUNT(*) FROM ${tasksTable} WHERE reviewed_on = ?`, [day], 0) > 0) {
+      // 备考阶段按自然日切换，凌晨四点前仍可能拿到前一天排过的新卡。
+      if (quota.fresh === 0) db.run(`DELETE FROM ${tasksTable} WHERE reviewed_on = ? AND ${id} IN (
+        SELECT ${id} FROM ${memory} WHERE seen_count = 0
+      )`, [day]);
       reconcilePriorTasks(pacingEntity(), tasksTable, day, config.dayEnd?.(day) ?? studyDayEnd());
       const count = (cond: string) => firstValue<number>(
         `SELECT COUNT(*) FROM ${tasksTable} t JOIN ${memory} m ON m.${id} = t.${id} WHERE t.reviewed_on = ? AND ${cond}`, [day], 0

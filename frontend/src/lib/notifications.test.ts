@@ -15,7 +15,7 @@ vi.mock("@capacitor/local-notifications", () => ({
 }));
 vi.mock("./streak", () => ({ streakSnapshot: () => snap }));
 
-const { defaultReminderSettings, syncReminderNotifications } = await import("./notifications");
+const { defaultReminderSettings, syncJlptPlanNotifications, syncReminderNotifications } = await import("./notifications");
 const settings = { ...defaultReminderSettings, reviewReminder: false, studyTime: "09:00" };
 const run = async (now: string, next: typeof snap) => {
   scheduled.length = 0;
@@ -47,4 +47,19 @@ describe("学习提醒：一天一条，带连续天数（连胜规格 §6）", 
     const got = await run("2026-10-15T02:00:00", { today: "2026-10-14", streak: 6, todayStatus: "lit" });
     expect(got[0]).toEqual([15, "连续 6 天，今天也来点火。"]);
   });
+});
+
+it("考试日最低量全清后，仍只排一条加油提醒", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 6, 9));
+  scheduled.length = 0;
+  try {
+    await syncJlptPlanNotifications({
+      target: "N3", examEndAt: new Date(2026, 11, 7), daysLeft: 0, todayClear: true,
+      todayText: "还差复习 2727", feasible: false, newWordsPerDay: 0, newGrammarPerDay: 0
+    });
+    expect(scheduled.map((item) => item.body)).toEqual(["今天就是考试日,加油。"]);
+  } finally {
+    vi.useRealTimers();
+  }
 });

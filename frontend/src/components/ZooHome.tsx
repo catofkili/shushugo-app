@@ -259,6 +259,7 @@ export function ZooHome({
   const streak = streakSnap?.streak ?? 0;
   const streakCount = useCountUp(streak);
   const examDateMissing = Boolean(jlpt && !parseExamDate(goals.jlptExamDate) && !suggestedExamDate(jlpt.examKind));
+  const examToday = jlpt?.plan.phase === "exam-day" && !jlpt.finished;
 
   const chooseRecovery = (choice: "light" | "usual") => {
     if (!recovery) return;
@@ -534,8 +535,8 @@ export function ZooHome({
           {jlpt && (
             <button className="zoo-duo-cell zoo-duo-plan" onClick={() => onNavigate("jlpt-plan")} style={staggerStyle(0)}>
               <span className="zoo-duo-kick">{jlpt.examKind === "jlpt" ? `${jlpt.target} 备考` : examLabel(jlpt.examKind)}</span>
-              <b>{examDateMissing ? "先选考试日期" : jlpt.finished ? "已考完" : `还有 ${jlpt.plan.daysLeft} 天`}</b>
-              <small>{examDateMissing ? "选择日期后生成每日计划" : recovery ? recoveryChoice === "usual" ? "已恢复平时学习量，可设置新目标" : `考后轻量期还剩 ${recovery.daysLeft} 天` : jlpt.finished ? "可设置下一场目标" : kanaGatePending() ? "先学五十音，完成后开始新词" : shortfallText(availableShortfall(jlpt.shortfall, entitlements.isPro))}</small>
+              <b>{examDateMissing ? "先选考试日期" : jlpt.finished ? "已考完" : examToday ? "今天考试" : `还有 ${jlpt.plan.daysLeft} 天`}</b>
+              <small>{examDateMissing ? "选择日期后生成每日计划" : examToday ? "加油！" : recovery ? recoveryChoice === "usual" ? "已恢复平时学习量，可设置新目标" : `考后轻量期还剩 ${recovery.daysLeft} 天` : jlpt.finished ? "可设置下一场目标" : kanaGatePending() ? "先学五十音，完成后开始新词" : shortfallText(availableShortfall(jlpt.shortfall, entitlements.isPro))}</small>
             </button>
           )}
           <button className="zoo-duo-cell" onClick={openTeam} style={staggerStyle(jlpt ? 1 : 0)}>

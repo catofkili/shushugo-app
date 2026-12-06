@@ -8,7 +8,7 @@ const core = require('../../core/study-core');
 const entitlements = require('../../runtime/entitlements');
 const examDates = features.web.examDates;
 
-const PHASES = { intake: '学习期', consolidate: '巩固期', 'exam-week': '考试周', past: '已过期' };
+const PHASES = { intake: '学习期', consolidate: '巩固期', 'exam-week': '考试周', 'exam-day': '今天考试', past: '已考完' };
 const pad = (value) => String(value).padStart(2, '0');
 const dateKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 const STARTS = [
@@ -50,7 +50,8 @@ Page({
     const noDate = !examDates.parseExamDate(quota.jlptExamDate) && !examDates.suggestedExamDate(status.examKind);
     const access = entitlements.cachedEntitlement();
     const isPast = status.finished || status.plan.phase === 'past';
-    const planEstimate = settings && !isPast ? core.withDb(getDatabase(), () => features.web.dailyPlan.previewCurrentLevelPlan({
+    const examToday = status.plan.phase === 'exam-day' && !isPast;
+    const planEstimate = settings && !isPast && !examToday ? core.withDb(getDatabase(), () => features.web.dailyPlan.previewCurrentLevelPlan({
       startingLevel: settings.startingLevel, familiarity: settings.familiarity, target: status.target,
       examDate: status.examDate, startedOn: features.web.examDates.parseExamDate(settings.startedOn),
       kanaCompleted: settings.startingLevel === 'kana-none' && index < 0
@@ -63,14 +64,15 @@ Page({
       status: { ...status, examKind: status.examKind, examName: examDates.examLabel(status.examKind), examDate: dateKey(status.examDate), examDateHuman: features.web.examDates.formatExamDateHuman(status.examDate) },
       noDate,
       isPast,
+      examToday,
       planEstimate,
       target: status.target,
       examKind: status.examKind,
       examName: examDates.examLabel(status.examKind),
       examDate: dateKey(status.examDate),
       sourceText: noDate ? '请先选择考试日期' : status.examDateSource === 'manual' ? '手动设置' : status.examKind === 'gaokao' ? '默认排期，可按准考证修改' : '自动建议',
-      phaseText: PHASES[status.plan.phase] || status.plan.phase,
-      shortfallText: index >= 0 ? '从五十音开始，掌握后解锁新词' : features.web.jlptPlan.shortfallText(shortfall),
+      phaseText: PHASES[isPast ? 'past' : status.plan.phase],
+      shortfallText: examToday ? '加油！' : index >= 0 ? '从五十音开始，掌握后解锁新词' : features.web.jlptPlan.shortfallText(shortfall),
       quotaWarning: status.plan.feasible && status.plan.phase === 'intake' ? [
         index < 0 && status.plan.newWords > quota.dailyGoal ? `新词每天需约 ${status.plan.newWords} 个，当前安排 ${quota.dailyGoal} 个` : '',
         access.active && status.plan.newGrammar > quota.grammarDailyGoal ? `新语法每天需约 ${status.plan.newGrammar} 个，当前安排 ${quota.grammarDailyGoal} 个` : ''

@@ -1,4 +1,4 @@
-import { daysBetween, JLPT_TARGETS, type JlptTarget } from "./jlpt/plan";
+import { JLPT_TARGETS, planCalendar, type JlptTarget, type PlanPhase } from "./jlpt/plan";
 import { defaultExamDate, formatExamDate, isExamKind, parseExamDate, type ExamKind } from "./jlpt/exam-dates";
 import { firstValue, getState, setState } from "./database/db-utils";
 import { collocationWordSql, newWordEligibleSql } from "./word-learning-scope";
@@ -229,9 +229,10 @@ export const PLAN_QUOTA_KEYS = [
 
 export const saveStudyPreferences = (preferences: StudyPreferences, options: { keepPlanAnchor?: boolean; fromLevelPlanSync?: boolean } = {}) => {
   const normalized = normalizeStudyPreferences(preferences);
-  // 目标或考期变了 = 一份新计划，窗口从今天起算；没锚的老存档也在这里补上
+  // 目标或考期变了才重开计划。旧的手填考期缺锚时，保留 21 天巩固期的回退。
   const previous = getStudyPreferences();
-  if (!options.keepPlanAnchor && (!normalized.jlptPlanStartedOn || previous.jlptTarget !== normalized.jlptTarget || previous.planExamKind !== normalized.planExamKind || previous.jlptExamDate !== normalized.jlptExamDate)) {
+  if (!options.keepPlanAnchor && ((!normalized.jlptPlanStartedOn && !normalized.jlptExamDate)
+    || previous.jlptTarget !== normalized.jlptTarget || previous.planExamKind !== normalized.planExamKind || previous.jlptExamDate !== normalized.jlptExamDate)) {
     normalized.jlptPlanStartedOn = localIsoDate();
   }
   if (!options.fromLevelPlanSync) {
@@ -264,19 +265,29 @@ export const kanaGatePending = () => {
 export const POST_EXAM_LIGHT_DAYS = 7;
 const POST_EXAM_CHOICE_KEY = "post_exam_choice";
 
-/** 只对已设 JLPT 计划的那一场考试生效；目标/考期一改，旧考期自然退出。 */
-export const postExamRecovery = (now = new Date(), prefs = getStudyPreferences()) => {
+/** 只对已设 JLPT 计划的那一场考试生效；自动考期也要有计划锚点。 */
+const activeJlptCalendar = (now: Date, prefs: StudyPreferences) => {
   if (!prefs.jlptPlanEnabled || prefs.planExamKind !== "jlpt") return null;
   const started = parseExamDate(prefs.jlptPlanStartedOn);
   const exam = parseExamDate(prefs.jlptExamDate) ?? (started ? defaultExamDate("jlpt", started) : null);
-  if (!exam || (started && daysBetween(started, exam) < 0)) return null;
-  const elapsed = daysBetween(exam, now);
-  if (elapsed < 1 || elapsed > POST_EXAM_LIGHT_DAYS) return null;
+  if (!exam || (started && started > exam)) return null;
   try {
     if (!prefs.jlptExamDate && !getState("starting_level", "")) return null;
   } catch { return null; }
-  return { key: formatExamDate(exam), target: prefs.jlptTarget, daysLeft: POST_EXAM_LIGHT_DAYS - elapsed + 1 };
+  return { exam, ...planCalendar(now, exam, started) };
 };
+
+const pausesNew = (phase?: PlanPhase) => phase === "consolidate" || phase === "exam-week" || phase === "exam-day";
+export const preExamNewPaused = (now = new Date(), prefs = getStudyPreferences()) =>
+  pausesNew(activeJlptCalendar(now, prefs)?.phase);
+
+const recoveryFor = (plan: ReturnType<typeof activeJlptCalendar>, target: JlptTarget) => {
+  if (!plan || plan.daysLeft >= 0 || plan.daysLeft < -POST_EXAM_LIGHT_DAYS) return null;
+  return { key: formatExamDate(plan.exam), target, daysLeft: POST_EXAM_LIGHT_DAYS + plan.daysLeft + 1 };
+};
+
+export const postExamRecovery = (now = new Date(), prefs = getStudyPreferences()) =>
+  recoveryFor(activeJlptCalendar(now, prefs), prefs.jlptTarget);
 
 export const postExamChoice = (key: string): "light" | "usual" | null => {
   try {
@@ -350,30 +361,33 @@ export const levelAdvanceNewCap = (kind: LevelAdvanceKind, now = new Date()): nu
   try { return levelUnseenContent(kind, pausedLevel); } catch { return null; }
 };
 
-/** 只改变实际排题额度，不改用户保存的平时额度；第 8 天自动恢复。 */
+const NO_NEW = { dailyGoal: 0, grammarDailyGoal: 0, kanjiDailyGoal: 0, confusionDailyGoal: 0 };
+
+/** 压力预测和实际排题共用轻量期复习上限。 */
+export const postExamReviewCaps = (prefs: StudyPreferences) => {
+  const capAt = (cap: number, maximum: number) => cap > 0 ? Math.min(cap, maximum) : maximum;
+  const planCapAt = (cap: number, maximum: number) => cap === PLAN_REVIEW_DISABLED ? cap : capAt(cap, maximum);
+  return {
+    reviewCap: capAt(prefs.reviewCap, 60),
+    grammarReviewCap: planCapAt(prefs.grammarReviewCap, 10),
+    kanjiReviewCap: planCapAt(prefs.kanjiReviewCap, 10),
+    confusionReviewCap: planCapAt(prefs.confusionReviewCap, 5)
+  };
+};
+
+/** 各阶段只覆盖实际排题额度；平时的额度由用户保存。 */
 export const getEffectiveStudyPreferences = (now = new Date()): StudyPreferences => {
   const saved = getStudyPreferences();
+  const exam = activeJlptCalendar(now, saved);
+  if (pausesNew(exam?.phase)) return { ...saved, ...NO_NEW };
+  const recovery = recoveryFor(exam, saved.jlptTarget);
+  if (recovery && postExamChoice(recovery.key) !== "usual") return { ...saved, ...NO_NEW, ...postExamReviewCaps(saved) };
   const wordCap = levelAdvanceNewCap("words", now);
   const grammarCap = levelAdvanceNewCap("grammar", now);
-  const prefs = {
+  return {
     ...saved,
     dailyGoal: wordCap === null ? saved.dailyGoal : Math.min(saved.dailyGoal, wordCap),
     grammarDailyGoal: grammarCap === null ? saved.grammarDailyGoal : Math.min(saved.grammarDailyGoal, grammarCap)
-  };
-  const recovery = postExamRecovery(now, prefs);
-  if (!recovery || postExamChoice(recovery.key) === "usual") return prefs;
-  const recoveryReviewCap = (cap: number, maximum: number) => cap > 0 ? Math.min(cap, maximum) : maximum;
-  const recoveryPlanReviewCap = (cap: number, maximum: number) => cap === PLAN_REVIEW_DISABLED ? cap : recoveryReviewCap(cap, maximum);
-  return {
-    ...prefs,
-    dailyGoal: 0,
-    grammarDailyGoal: 0,
-    kanjiDailyGoal: 0,
-    confusionDailyGoal: 0,
-    reviewCap: recoveryReviewCap(prefs.reviewCap, 60),
-    grammarReviewCap: recoveryPlanReviewCap(prefs.grammarReviewCap, 10),
-    kanjiReviewCap: recoveryPlanReviewCap(prefs.kanjiReviewCap, 10),
-    confusionReviewCap: recoveryPlanReviewCap(prefs.confusionReviewCap, 5)
   };
 };
 
@@ -381,10 +395,10 @@ export const getDailyWordGoal = () => kanaGatePending() ? 0 : getEffectiveStudyP
 export const getDailyGrammarGoal = () => getEffectiveStudyPreferences().grammarDailyGoal;
 export const getReviewCapPreference = () => getEffectiveStudyPreferences().reviewCap;
 
-/** 老存档没有计划锚点：启动时补成今天（saveStudyPreferences 见空就填）。之前的巩固期按 21 天算，补上之后才按窗口缩 */
+/** 自动考期需要锚点来固定场次；手填考期无需在启动时重开计划。 */
 export const ensureJlptPlanAnchor = () => {
   const prefs = getStudyPreferences();
-  if (!prefs.jlptPlanStartedOn) saveStudyPreferences(prefs);
+  if (!prefs.jlptPlanStartedOn && !prefs.jlptExamDate) saveStudyPreferences(prefs);
 };
 
 export const getJlptPlanPreferences = () => {

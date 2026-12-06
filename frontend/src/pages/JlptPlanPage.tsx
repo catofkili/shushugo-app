@@ -1,7 +1,7 @@
 import { ArrowLeft, BellRing, CalendarDays, Check, ChevronRight, Target } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { getJlptPlanStatus, type JlptPlanStatus } from "../lib/jlpt/status";
-import { availableShortfall, JLPT_TARGETS, shortfallText, type JlptTarget } from "../lib/jlpt/plan";
+import { availableShortfall, JLPT_TARGETS, shortfallText, type JlptTarget, type PlanPhase } from "../lib/jlpt/plan";
 import { examEndAt, examLabel, EXAM_TYPES, formatExamDate, formatExamDateHuman, parseExamDate, suggestedExamDate } from "../lib/jlpt/exam-dates";
 import { getStudyPreferences, saveStudyPreferences } from "../lib/studyPreferences";
 import {
@@ -38,10 +38,11 @@ interface Props {
   onStartGrammar: () => void;
 }
 
-const PHASE_TEXT: Record<string, string> = {
+const PHASE_TEXT: Record<PlanPhase, string> = {
   intake: "推进期 · 进新 + 复习",
   consolidate: "巩固期 · 只复习",
   "exam-week": "考前一周 · 只清到期",
+  "exam-day": "加油！",
   past: "这一场已经考完了"
 };
 
@@ -134,8 +135,11 @@ export function JlptPlanPage({ onBack, onStartWords, onStartGrammar }: Props) {
   const available = status ? availableShortfall(status.shortfall, entitlements.isPro, kanaPending) : null;
   const quotas = getStudyPreferences();
   const noDate = Boolean(status && !parseExamDate(quotas.jlptExamDate) && !auto);
+  const past = status?.finished || status?.plan.phase === "past";
+  const examToday = status?.plan.phase === "exam-day" && !past;
+  const preparing = !noDate && !past && !examToday;
   const planSettings = getLevelPlanSettings();
-  const estimate = status && planSettings && !noDate && status.plan.phase !== "past" ? previewCurrentLevelPlan({
+  const estimate = status && planSettings && preparing ? previewCurrentLevelPlan({
     startingLevel: planSettings.startingLevel,
     familiarity: planSettings.familiarity,
     target: status.target,
@@ -164,14 +168,14 @@ export function JlptPlanPage({ onBack, onStartWords, onStartGrammar }: Props) {
       {status && (
         <>
           {/* ① 今天先做什么 —— 首屏第一件事（首次设定保存后直接落到这里） */}
-          <div className="ds-card mb-3 p-5 ds-enter" style={{ animationDelay: "60ms" }}>
+          {!examToday && <div className="ds-card mb-3 p-5 ds-enter" style={{ animationDelay: "60ms" }}>
             <p className="ds-kicker">下一步 · 今天先做</p>
             <p className="mt-1 text-xl font-black jp-ink">{kanaPending ? "从五十音开始" : noDate ? "先选择考试日期" : shortfallText(available!)}</p>
             {kanaPending ? <p className="mt-2 text-sm ds-ink2">在下方选读音，假名学完再进入新词。</p> : !noDate && !available!.clear && <div className="mt-4 flex flex-wrap gap-2">
               {(available!.newWords + available!.reviewWords > 0) && <button onClick={onStartWords} className="focus-ring ds-btn flex-1">开始今天的单词 →</button>}
               {(available!.newGrammar + available!.reviewGrammar > 0) && <button onClick={onStartGrammar} className="focus-ring ds-btn-soft flex-1">开始今天的语法 →</button>}
             </div>}
-          </div>
+          </div>}
           {kanaPending && <KanaPrimer />}
 
           {/* ② 倒计时：大数字 + 阶段，右边一只按「来不来得及」换表情的吉祥物 */}
@@ -181,8 +185,8 @@ export function JlptPlanPage({ onBack, onStartWords, onStartGrammar }: Props) {
                 <span className="ds-pill ds-pill-primary">{status.examKind === "jlpt" ? status.target : examLabel(status.examKind)} · {noDate ? "日期待选" : formatExamDateHuman(status.examDate)}</span>
                 {noDate ? (
                   <p className="mt-3 text-2xl font-black jp-ink">先选择考试日期</p>
-                ) : status.finished || status.plan.daysLeft < 0 ? (
-                  <p className="mt-3 text-4xl font-black jp-ink">已考完</p>
+                ) : past || examToday ? (
+                  <p className="mt-3 text-2xl font-black jp-ink">{past ? "已考完" : "今天考试"}</p>
                 ) : (
                   <p className="mt-2 flex items-baseline gap-1 jp-ink">
                     <span className="text-sm font-bold jp-muted">还有</span>
@@ -190,10 +194,10 @@ export function JlptPlanPage({ onBack, onStartWords, onStartGrammar }: Props) {
                     <span className="text-lg font-black">天</span>
                   </p>
                 )}
-                <p className="mt-3 text-sm font-bold ds-ink2">{noDate ? "选好日期后生成倒计时" : PHASE_TEXT[status.plan.phase]}</p>
+                <p className="mt-3 text-sm font-bold ds-ink2">{noDate ? "选好日期后生成倒计时" : PHASE_TEXT[past ? "past" : status.plan.phase]}</p>
               </div>
               <Sticker
-                name={status.finished || status.plan.daysLeft < 0 ? "mood-cheer" : status.plan.feasible && !(estimate && !estimate.feasible) ? "mood-fired-up" : "mood-shocked"}
+                name={past || examToday ? "mood-cheer" : status.plan.feasible && !(estimate && !estimate.feasible) ? "mood-fired-up" : "mood-shocked"}
                 size={108}
                 className="-mr-2 shrink-0"
               />
@@ -209,7 +213,7 @@ export function JlptPlanPage({ onBack, onStartWords, onStartGrammar }: Props) {
 
           {/* ③ 吉祥物说：起点估算、来不及、额度不够、没开会员 —— 以前是四块橙描边的干巴巴色块 */}
           <div className="mb-2 space-y-3 ds-enter" style={{ animationDelay: "240ms" }}>
-            {estimate && (
+            {estimate && estimate.intakeDays > 0 && (
               <MascotSay sticker="mood-ask" className="ds-say-onbg">
                 按你选的起点，还剩约 {estimate.intakeDays} 天可以进新，
                 平均每天 <b>{estimate.required.words}</b> 个；现在每天最多排 {estimate.daily.words} 个。
@@ -220,7 +224,7 @@ export function JlptPlanPage({ onBack, onStartWords, onStartGrammar }: Props) {
                 照这个起点算，<b>这一场考前学不完全部内容</b>。换一场考期、或者把目标降一级，会轻松很多。
               </MascotSay>
             )}
-            {!noDate && status.plan.phase !== "past" && !status.plan.feasible && (
+            {preparing && !status.plan.feasible && (
               <MascotSay sticker="mood-dizzy" tone="warn">
                 按现在的记录，每天做满也要 <b>{status.plan.daysNeeded}</b> 天，可离考试只剩 <b>{status.plan.daysLeft}</b> 天。
                 要么目标降一级，要么换到下一场 —— 不然会天天欠账。
@@ -245,7 +249,7 @@ export function JlptPlanPage({ onBack, onStartWords, onStartGrammar }: Props) {
               「下次考 N几」就是下面「目标级别」那一个，面板不再有第二个选择框。 */}
           <p className="ds-section ds-enter" style={{ animationDelay: "300ms" }}>每日学习量</p>
           <div className="mb-4 ds-enter" style={{ animationDelay: "360ms" }}><DailyPlanPanel /></div>
-          <LoadCurve />
+          <LoadCurve status={status} />
 
           <p className="ds-section">今天最少要做</p>
           <div className="ds-card mb-4 p-3">

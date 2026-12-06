@@ -84,8 +84,12 @@ export const DailyPlanPanel = ({ compact = false }: Props) => {
   const preview = (next: Plan) => {
     if (!dragStartRef.current) dragStartRef.current = plan;
     // 小程序 onChange 会在同一事件里紧接着 commit，不能等 React 下一帧才更新 ref。
-    planRef.current = next;
-    setPlan(next);
+    // 圆环把量拖进原本空的一段时默认算新学，停新时只能挪复习量。
+    const visible = view.freshPaused ? Object.fromEntries(PLAN_KINDS.map((kind) => [kind, {
+      fresh: 0, review: next[kind].review + next[kind].fresh
+    }])) as Plan : next;
+    planRef.current = visible;
+    setPlan(visible);
   };
   const commitDrag = () => {
     const start = dragStartRef.current;
@@ -122,7 +126,10 @@ export const DailyPlanPanel = ({ compact = false }: Props) => {
   const setTotal = (nextTotal: number) => {
     const clean = Math.max(0, Math.min(2000, Math.floor(nextTotal) || 0));
     if (!active.length) return;
-    if (total === 0) { commit({ ...plan, [active[0]]: { fresh: clean, review: 0 } }); return; }
+    if (total === 0) {
+      commit({ ...plan, [active[0]]: view.freshPaused ? { fresh: 0, review: clean } : { fresh: clean, review: 0 } });
+      return;
+    }
     const ratio = clean / total;
     const next = { ...plan };
     active.forEach((kind) => { next[kind] = { fresh: Math.round(plan[kind].fresh * ratio), review: Math.round(plan[kind].review * ratio) }; });
@@ -211,6 +218,7 @@ export const DailyPlanPanel = ({ compact = false }: Props) => {
           <DailyPlanSlider
             value={plan[focus].fresh}
             max={FRESH_MAX[focus]}
+            disabled={view.freshPaused}
             label={`${PLAN_LABELS[focus]}新学数量`}
             color={RING_COLORS[focus]}
             onChange={(fresh) => {
@@ -248,7 +256,7 @@ export const DailyPlanPanel = ({ compact = false }: Props) => {
           <button className="zoo-plan-link" disabled={history.length === 0} onClick={undo}>撤回</button>
           <button className="zoo-plan-link" onClick={arrange}>一键安排</button>
         </span>
-        <span className="zoo-plan-dim">距下次 JLPT {view.daysLeft} 天</span>
+        <span className="zoo-plan-dim">{view.freshPaused ? "暂停新学" : view.daysLeft < 0 ? "已考完" : `距下次 JLPT ${view.daysLeft} 天`}</span>
       </div>
       {showForm && (
         <table className="zoo-plan-form">
@@ -257,7 +265,7 @@ export const DailyPlanPanel = ({ compact = false }: Props) => {
             {PLAN_KINDS.map((kind) => (
               <tr key={kind}>
                 <th><i style={{ background: RING_COLORS[kind] }} />{PLAN_LABELS[kind]}</th>
-                <td><input type="number" min={0} value={plan[kind].fresh} onChange={(event) => commit({ ...plan, [kind]: { ...plan[kind], fresh: Math.max(0, Number(event.target.value) || 0) } }, true)} /></td>
+                <td><input type="number" min={0} value={plan[kind].fresh} disabled={view.freshPaused} onChange={(event) => commit({ ...plan, [kind]: { ...plan[kind], fresh: Math.max(0, Number(event.target.value) || 0) } }, true)} /></td>
                 <td><input type="number" min={0} value={plan[kind].review} onChange={(event) => commit({ ...plan, [kind]: { ...plan[kind], review: Math.max(0, Number(event.target.value) || 0) } })} /></td>
               </tr>
             ))}

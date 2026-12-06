@@ -8,6 +8,7 @@ import {
   computeDailyMinimum,
   daysBetween,
   levelsInScope,
+  planCalendar,
   shortfallOf,
   shortfallText,
   type PlanInputs
@@ -83,6 +84,31 @@ describe("consolidationDays", () => {
   });
 });
 
+describe("planCalendar", () => {
+  const exam = new Date(2026, 11, 6);
+  const started = new Date(2026, 8, 26);
+
+  it("starts consolidation on the first day of the anchored window", () => {
+    expect(planCalendar(new Date(2026, 10, 18), exam, started).phase).toBe("intake");
+    expect(planCalendar(new Date(2026, 10, 19), exam, started)).toEqual({ daysLeft: 17, consolidation: 17, phase: "consolidate" });
+  });
+
+  it("uses the 21-day fallback for a plan without an anchor", () => {
+    expect(planCalendar(new Date(2026, 10, 14), exam).phase).toBe("intake");
+    expect(planCalendar(new Date(2026, 10, 15), exam).phase).toBe("consolidate");
+  });
+
+  it("gives exam day a distinct phase at any time of day", () => {
+    expect(planCalendar(new Date(2026, 11, 5, 23), exam, started).phase).toBe("exam-week");
+    expect(planCalendar(new Date(2026, 11, 6, 1), exam, started).phase).toBe("exam-day");
+    expect(planCalendar(new Date(2026, 11, 6, 23), exam, started).phase).toBe("exam-day");
+  });
+
+  it("switches to past at local midnight the next day", () => {
+    expect(planCalendar(new Date(2026, 11, 7), exam, started).phase).toBe("past");
+  });
+});
+
 describe("computeDailyMinimum", () => {
   it("spreads unseen content over the intake window, not the whole countdown", () => {
     const plan = computeDailyMinimum(inputs({ unseenWords: 1898, unseenGrammar: 390 }));
@@ -131,13 +157,20 @@ describe("computeDailyMinimum", () => {
     expect(plan.reviewWords).toBeLessThan(763);
   });
 
-  it("collapses the backlog window when the exam is closer than the spread", () => {
+  it("keeps seven days of backlog spacing even with two days to the exam", () => {
     const plan = computeDailyMinimum(inputs({
-      today: new Date(2026, 11, 3),   // 距考试 3 天
+      today: new Date(2026, 11, 4),
       freshDueWords: 10,
-      overdueWords: 60
+      overdueWords: 60,
+      freshDueGrammar: 3,
+      overdueGrammar: 18
     }));
-    expect(plan.reviewWords).toBe(10 + Math.ceil(60 / 3));
+    expect(plan).toMatchObject({ phase: "exam-week", daysLeft: 2, reviewWords: 19, reviewGrammar: 6 });
+  });
+
+  it("reserves the final seven days even when the plan window is shorter", () => {
+    const plan = computeDailyMinimum(inputs({ today: new Date(2026, 10, 29), planStartedOn: new Date(2026, 10, 28), unseenWords: 10 }));
+    expect(plan).toMatchObject({ phase: "exam-week", intakeDaysLeft: 0, newWords: 0 });
   });
 
   it("flags an impossible plan instead of demanding an absurd daily quota", () => {
@@ -151,15 +184,19 @@ describe("computeDailyMinimum", () => {
     expect(plan.daysNeeded).toBe(Math.ceil(3000 / MAX_DAILY_NEW_WORDS) + CONSOLIDATION_DAYS);
   });
 
-  it("puts everything on today once the exam has arrived", () => {
+  it("sets every exam-day minimum and shortfall to zero even with overdue cards", () => {
     const plan = computeDailyMinimum(inputs({
       today: new Date(2026, 11, 6),
+      unseenWords: 200,
+      unseenGrammar: 100,
       freshDueWords: 5,
-      overdueWords: 40
+      overdueWords: 2727,
+      freshDueGrammar: 6,
+      overdueGrammar: 301
     }));
-    expect(plan.daysLeft).toBe(0);
-    expect(plan.phase).toBe("exam-week");
-    expect(plan.reviewWords).toBe(45);
+    expect(plan).toMatchObject({ daysLeft: 0, phase: "exam-day", newWords: 0, reviewWords: 0, newGrammar: 0, reviewGrammar: 0 });
+    expect(shortfallOf(plan, { newWordsDone: 0, reviewWordsDone: 0, newGrammarDone: 0, reviewGrammarDone: 0 }))
+      .toEqual({ newWords: 0, reviewWords: 0, newGrammar: 0, reviewGrammar: 0, clear: true });
   });
 
   it("reports a past exam without producing negative work", () => {

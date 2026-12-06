@@ -176,7 +176,7 @@ export function getJlptPlanStatus(now = new Date()): JlptPlanStatus {
     WHERE r.reviewed_on = ? AND ${grammar}
   `, [day], 0);
 
-  // 没锚（启动时 ensureJlptPlanAnchor 还没跑到、或测试里）→ computeDailyMinimum 退回 21 天
+  // 旧的手填考期可能没有计划起算日，computeDailyMinimum 按 21 天巩固期处理。
   const plan = computeDailyMinimum({
     today: now,
     examDate,

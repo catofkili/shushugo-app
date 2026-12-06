@@ -22,6 +22,7 @@ vi.mock("./storage", () => ({ requestFullSnapshot: vi.fn(), scheduleSave: vi.fn(
 import { ensureUserTables, today } from "./study-core";
 import { saveLevelPlanSettings } from "./level-plan";
 import { JLPT_TARGETS, type JlptTarget } from "./jlpt/plan";
+import { formatExamDate } from "./jlpt/exam-dates";
 import { createStage1Tasks } from "./word-api/stage1";
 import { collocationWordSql } from "./word-learning-scope";
 import { getGrammarQuizSession, PLAN_GRAMMAR_LEVEL, submitGrammarQuizAnswer } from "./grammar-quiz";
@@ -60,7 +61,8 @@ describe.each(combos)("起点 %s、考 %s：每个新内容入口的第一批", 
       startingLevel: start,
       familiarity: { words: 75, grammar: 75, kanji: 75, confusion: 75 },
       target,
-      examDate: "2026-12-06",
+      // 测推进期排题顺序，真实日历临近考试时也要有新卡可排。
+      examDate: formatExamDate(new Date(Date.now() + 90 * 86_400_000)),
       startedOn: day
     });
   }, 60_000);

@@ -53,7 +53,7 @@
   <view class="panel" wx:if="{{ready && !setupOpen && hasPlan}}">
     <text class="panel-title">今天先做</text>
     <text class="feature-copy">{{noDate ? '先选择考试日期，再生成今天的最低学习量。' : shortfallText}}</text>
-    <button wx:if="{{!kanaPending && !noDate}}" class="primary" bindtap="startWords">开始今天的单词 →</button>
+    <button wx:if="{{!kanaPending && !noDate && !examToday}}" class="primary" bindtap="startWords">开始今天的单词 →</button>
     <text wx:if="{{note}}" class="muted">{{note}}</text>
   </view>
   <view class="panel" wx:if="{{ready && !setupOpen && kanaPending && kanaCard}}">
@@ -72,7 +72,7 @@
   </view>
 
   <view class="panel" wx:if="{{hasPlan && status && !setupOpen && !noDate}}">
-    <view class="row"><text class="panel-title">今日最低量</text><text class="badge">{{noDate ? '日期待选' : phaseText + ' · 还剩 ' + status.plan.daysLeft + ' 天'}}</text></view>
+    <view class="row"><text class="panel-title">今日最低量</text><text class="badge">{{examToday || isPast ? phaseText : phaseText + ' · 还剩 ' + status.plan.daysLeft + ' 天'}}</text></view>
     <text wx:if="{{planEstimate}}" class="muted">按所选起点，预计共要学 {{planEstimate.content.words}} 个词；剩余约 {{planEstimate.intakeDays}} 个进新日，平均需 {{planEstimate.required.words}} 个/天，当前每日计划上限 {{planEstimate.daily.words}} 个。今天能安排的任务会根据实际学习记录变化。</text>
     <text wx:if="{{planEstimate && !planEstimate.feasible}}" class="feature-copy danger">按所选起点估算，本场考前无法覆盖全部内容；可改考期或目标。</text>
     <view class="metric-grid">
@@ -82,7 +82,7 @@
       <view wx:if="{{hasPro}}" class="metric"><text class="metric-value">{{status.done.reviewGrammarDone}} / {{status.plan.reviewGrammar}}</text><text class="metric-label">语法复习</text></view>
     </view>
     <text class="muted">{{shortfallText}}</text>
-    <text wx:if="{{!noDate && !isPast && !status.plan.feasible}}" class="feature-copy danger">按当前学习记录，每天做到上限仍需约 {{status.plan.daysNeeded}} 天，距考试只剩 {{status.plan.daysLeft}} 天。建议降一级目标或改考期，而不是硬塞。</text>
+    <text wx:if="{{!noDate && !isPast && !examToday && !status.plan.feasible}}" class="feature-copy danger">按当前学习记录，每天做到上限仍需约 {{status.plan.daysNeeded}} 天，距考试只剩 {{status.plan.daysLeft}} 天。建议降一级目标或改考期，而不是硬塞。</text>
     <text wx:if="{{quotaWarning}}" class="feature-copy danger">按当前固定额度，{{quotaWarning}}；可以调整每日学习量或考期，系统不会自动增加额度。</text>
     <text wx:if="{{!hasPro}}" class="muted">当前只安排单词；语法、汉字和辨析额度会保留。</text>
   </view>

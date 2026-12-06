@@ -16,6 +16,7 @@ const allowedCoreDuplicates = {
   'frontend/src/lib/daily-plan.ts': 'The lazy setup panel and account/study plan pages calculate from the shared database and persisted preferences on every call; baseline values live in localStorage, not a module cache.',
   'frontend/src/lib/jlpt/status.ts': 'The lazy setup panel and study plan route query current database progress and persisted preferences; this module retains no user data.',
   'frontend/src/lib/plan/content-matrix.ts': 'Setup previews and plan routes share deterministic matrices over bundled content counts; user input and preview results are passed to each call and never cached.',
+  'frontend/src/lib/plan/exam-load.ts': 'The plan page and preset read the shared database and preferences for each forecast. The module retains no user data or scheduler state.',
   'frontend/src/lib/plan/load-model.ts': 'Plan load estimates are pure calculations over supplied quotas and fixed age coefficients, with no module-local user state.',
   'frontend/src/lib/level-setup-flow.ts': 'Setup completion uses shared database, preferences and progress events on each call; the module owns no session state.',
   'frontend/src/lib/grammar-events.ts': 'Only immutable event-name constants are duplicated; event dispatch/listeners belong to the shared TaroWindow.',

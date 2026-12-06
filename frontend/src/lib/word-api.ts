@@ -6,7 +6,7 @@ import { saveUserQuestionMeaning } from "./models/user-question-meanings";
 import { resetSimilarMeaningCache } from "../data/similar_meaning_groups";
 import { resetInterferenceCache } from "./scheduler/interference";
 import { WordAnswer, WordCard, WordSessionResponse, WordStats } from "../types/vocabulary";
-import { getDailyWordGoal, isPostExamLightActive } from "./studyPreferences";
+import { getDailyWordGoal, isPostExamLightActive, preExamNewPaused } from "./studyPreferences";
 import { promptMeaning, questionMeaning, rowObjectToCard } from "./models/word-card";
 import { notifyProgressUpdated, notifyTodayWordPlanUpdated, withProgressEventsMuted } from "./progress-events";
 import { todayWordAudioPlan } from "./word-api/stage1";
@@ -460,18 +460,11 @@ export function startEncore(customSize?: number): WordSessionResponse {
   if (isPostExamLightActive()) return getWordSession();
   const day = today();
   ensureStage1Tasks();
-  const smartSize = encoreChunkSize(encoreRemainingCount(day));
   const size = customSize && customSize > 0
     ? Math.min(Math.round(customSize), 100)
-    : (smartSize > 0 ? smartSize : Math.max(Math.round(getDailyWordGoal() / 2), 5));
+    : encoreChunkSize(encoreRemainingCount(day)) || Math.max(Math.round(getDailyWordGoal() / 2), 5);
   if (size <= 0) return getWordSession();
 
-  const db = getDatabase();
-  const startIndex = firstValue<number>(
-    "SELECT COALESCE(MAX(order_index), 0) + 1 FROM stage1_tasks WHERE reviewed_on = ?",
-    [day],
-    1
-  );
   const reviewRows = rowsFor(`
     SELECT p.word_id
     FROM progress p
@@ -489,41 +482,35 @@ export function startEncore(customSize?: number): WordSessionResponse {
       p.word_id ASC
     LIMIT ?
   `, [studyDayEnd().toISOString(), day, size]);
-  reviewRows.forEach((row, index) => {
-    db.run(`
-      INSERT OR IGNORE INTO stage1_tasks (reviewed_on, word_id, task_type, order_index)
-      VALUES (?, ?, 'review', ?)
-    `, [day, Number(row.word_id), startIndex + index]);
-  });
 
-  // 积压不够就用新词补齐,让「继续学习」在清完积压后依然可用
+  // 平时用新词补齐续杯。考前停新按自然日，在凌晨四点换学习日之前也只补复习。
   const newFill = size - reviewRows.length;
-  if (newFill > 0) {
-    const newRows = rowsFor(`
-      SELECT p.word_id
-      FROM progress p
-      JOIN words w ON w.id = p.word_id
-      WHERE p.known_forever = 0
-        AND ${newWordEligibleSql()}
-        AND NOT ${collocationWordSql()}
-        AND p.word_id NOT IN (SELECT word_id FROM stage1_tasks WHERE reviewed_on = ?)
-      ORDER BY ${newWordOrderSql("w")}
-      LIMIT ?
-    `, [day, newFill]);
-    // task_type 用 'encore_new' 而不是 'new':加餐词有意超出每日配额,
-    // 不能被 reconcileStage1NewQuota 的超额裁剪删掉,也不占配额计数。
-    newRows.forEach((row, index) => {
-      db.run(`
-        INSERT OR IGNORE INTO stage1_tasks (reviewed_on, word_id, task_type, order_index)
-        VALUES (?, ?, 'encore_new', ?)
-      `, [day, Number(row.word_id), startIndex + reviewRows.length + index]);
-    });
-    if (reviewRows.length + newRows.length > 0) {
-      recordEncore(day, reviewRows.length + newRows.length);
-    }
-  } else if (reviewRows.length > 0) {
-    recordEncore(day, reviewRows.length);
-  }
+  const newRows = newFill > 0 && !preExamNewPaused() ? rowsFor(`
+    SELECT p.word_id
+    FROM progress p
+    JOIN words w ON w.id = p.word_id
+    WHERE p.known_forever = 0
+      AND ${newWordEligibleSql()}
+      AND NOT ${collocationWordSql()}
+      AND p.word_id NOT IN (SELECT word_id FROM stage1_tasks WHERE reviewed_on = ?)
+    ORDER BY ${newWordOrderSql("w")}
+    LIMIT ?
+  `, [day, newFill]) : [];
+  const rows = [...reviewRows, ...newRows];
+  if (!rows.length) return getWordSession();
+
+  const db = getDatabase();
+  const startIndex = firstValue<number>(
+    "SELECT COALESCE(MAX(order_index), 0) + 1 FROM stage1_tasks WHERE reviewed_on = ?",
+    [day], 1
+  );
+  // 平时的加餐不占日常新词名额；停新后只清这类任务中还没开始的卡。
+  rows.forEach((row, index) => {
+    const type = index < reviewRows.length ? "review" : "encore_new";
+    db.run(`INSERT OR IGNORE INTO stage1_tasks (reviewed_on, word_id, task_type, order_index)
+      VALUES (?, ?, ?, ?)`, [day, Number(row.word_id), type, startIndex + index]);
+  });
+  recordEncore(day, rows.length);
 
   setPhase("stage1");
   persistSoon();
@@ -552,8 +539,8 @@ export function addWordToTodayEncore(wordId: number): boolean {
   if (!eligible) return false;
   // 排到明天以后的词插进来是静默无效的：当日任务表的取词条件卡着 fsrs_due <= 今日边界。
   const showsToday = firstValue<number>(
-    `SELECT 1 FROM progress WHERE word_id = ? AND (fsrs_due IS NULL OR fsrs_due <= ?)
-      AND ${priorGateSql("words", "progress.word_id")} LIMIT 1`,
+    `SELECT 1 FROM progress p WHERE word_id = ? AND (fsrs_due IS NULL OR fsrs_due <= ?)
+      AND ${priorGateSql("words", "p.word_id")} AND ${preExamNewPaused() ? wordStartedSql() : 1} LIMIT 1`,
     [id, studyDayEnd().toISOString()],
     0
   );

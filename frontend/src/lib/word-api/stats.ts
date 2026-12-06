@@ -1,6 +1,6 @@
 import { newWordEligibleSql, wordLearningScopeSql, wordStartedSql } from "../word-learning-scope";
 import type { WordStats } from "../../types/vocabulary";
-import { getDailyWordGoal, isPostExamLightActive } from "../studyPreferences";
+import { getDailyWordGoal, isPostExamLightActive, preExamNewPaused } from "../studyPreferences";
 import { grammarPlanDone, grammarPlanRemaining, PLAN_GRAMMAR_LEVEL } from "../grammar-quiz";
 import { priorBaselineSql } from "../plan-level-order";
 import { priorGateSql } from "../prior-pacing";
@@ -265,16 +265,15 @@ export function getWordStats(
       : recentSecondsPerWord;
     // 优先清积压(递减批);积压见底后用新词续杯 = 强度的一半(最少 5),
     // 白天已学一份强度,加餐给半份,防一天吞两倍新词把明天复习堆爆。
-    const backlogChunk = encoreChunkSize(remainingBacklog);
-    const newWordChunk = Math.max(Math.round(getDailyWordGoal() / 2), 5);
-    const encoreSize = backlogChunk > 0 ? backlogChunk : Math.min(newWordChunk, unseenCount());
+    const unseenRemaining = preExamNewPaused() ? 0 : unseenCount();
+    const encoreSize = encoreChunkSize(remainingBacklog) || Math.min(Math.max(Math.round(getDailyWordGoal() / 2), 5), unseenRemaining);
     const encoreLog = readEncoreLog(studyDate);
     return {
       available: encoreSize > 0 && !isPostExamLightActive(),
       size: encoreSize,
       estimatedMinutes: estimatedMinutesFor(encoreSize, secondsPerWord),
       remaining: remainingBacklog,
-      unseenRemaining: unseenCount(),
+      unseenRemaining,
       secondsPerWord,
       totalLearned: firstValue<number>(
         `SELECT COUNT(*) FROM progress p

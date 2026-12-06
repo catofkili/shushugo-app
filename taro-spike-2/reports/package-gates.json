@@ -2,19 +2,19 @@
   "maxBytes": 1900000,
   "packages": {
     "main": {
-      "bytes": 1899164,
+      "bytes": 1899919,
       "passes": true
     },
     "study": {
-      "bytes": 1618093,
+      "bytes": 1619357,
       "passes": true
     },
     "account": {
-      "bytes": 331923,
+      "bytes": 334042,
       "passes": true
     },
     "content-pages": {
-      "bytes": 1177782,
+      "bytes": 1177766,
       "passes": true
     },
     "features": {
@@ -34,7 +34,7 @@
       "passes": true
     },
     "grammar-pages": {
-      "bytes": 312460,
+      "bytes": 312458,
       "passes": true
     },
     "core": {
@@ -42,7 +42,7 @@
       "passes": true
     },
     "lazy": {
-      "bytes": 1164025,
+      "bytes": 1165895,
       "passes": true
     },
     "jlpt-bank": {
@@ -55,7 +55,7 @@
     }
   },
   "maxUnapprovedPageComponentBytes": 100000,
-  "duplicateSourceModuleCount": 96,
+  "duplicateSourceModuleCount": 97,
   "duplicatedModules": [
     {
       "source": "frontend/src/lib/vocab-test.ts",
@@ -139,7 +139,7 @@
     },
     {
       "source": "frontend/src/lib/daily-plan.ts",
-      "bytes": 26469,
+      "bytes": 25813,
       "packages": [
         "account",
         "lazy",
@@ -182,7 +182,7 @@
     },
     {
       "source": "frontend/src/components/DailyPlanPanel.tsx",
-      "bytes": 18270,
+      "bytes": 18804,
       "packages": [
         "account",
         "study"
@@ -375,7 +375,7 @@
     },
     {
       "source": "frontend/src/lib/jlpt/status.ts",
-      "bytes": 8749,
+      "bytes": 8738,
       "packages": [
         "account",
         "lazy",
@@ -495,6 +495,15 @@
       ]
     },
     {
+      "source": "frontend/src/lib/plan/exam-load.ts",
+      "bytes": 4955,
+      "packages": [
+        "account",
+        "lazy",
+        "study"
+      ]
+    },
+    {
       "source": "frontend/src/lib/team-rules.ts",
       "bytes": 4899,
       "packages": [
@@ -515,7 +524,7 @@
     },
     {
       "source": "frontend/src/lib/plan/content-matrix.ts",
-      "bytes": 4404,
+      "bytes": 4446,
       "packages": [
         "account",
         "lazy",
@@ -653,6 +662,15 @@
       ]
     },
     {
+      "source": "frontend/src/lib/plan/load-model.ts",
+      "bytes": 2645,
+      "packages": [
+        "account",
+        "lazy",
+        "study"
+      ]
+    },
+    {
       "source": "frontend/src/components/GrammarMeaning.tsx",
       "bytes": 2499,
       "packages": [
@@ -667,15 +685,6 @@
       "packages": [
         "account",
         "lazy"
-      ]
-    },
-    {
-      "source": "frontend/src/lib/plan/load-model.ts",
-      "bytes": 2338,
-      "packages": [
-        "account",
-        "lazy",
-        "study"
       ]
     },
     {
@@ -920,7 +929,7 @@
       ]
     }
   ],
-  "duplicatedCoreModuleCount": 41,
+  "duplicatedCoreModuleCount": 42,
   "duplicatedCoreModules": [
     {
       "source": "frontend/src/lib/vocab-test.ts",
@@ -975,7 +984,7 @@
     },
     {
       "source": "frontend/src/lib/daily-plan.ts",
-      "bytes": 26469,
+      "bytes": 25813,
       "packages": [
         "account",
         "lazy",
@@ -1078,7 +1087,7 @@
     },
     {
       "source": "frontend/src/lib/jlpt/status.ts",
-      "bytes": 8749,
+      "bytes": 8738,
       "packages": [
         "account",
         "lazy",
@@ -1152,6 +1161,16 @@
       "reason": "Reading normalization and audio hashes are pure functions with no user state."
     },
     {
+      "source": "frontend/src/lib/plan/exam-load.ts",
+      "bytes": 4955,
+      "packages": [
+        "account",
+        "lazy",
+        "study"
+      ],
+      "reason": "The plan page and preset read the shared database and preferences for each forecast. The module retains no user data or scheduler state."
+    },
+    {
       "source": "frontend/src/lib/team-rules.ts",
       "bytes": 4899,
       "packages": [
@@ -1163,7 +1182,7 @@
     },
     {
       "source": "frontend/src/lib/plan/content-matrix.ts",
-      "bytes": 4404,
+      "bytes": 4446,
       "packages": [
         "account",
         "lazy",
@@ -1235,6 +1254,16 @@
       "reason": "Memoized values are deterministic lookups over bundled title-furigana content, not user data."
     },
     {
+      "source": "frontend/src/lib/plan/load-model.ts",
+      "bytes": 2645,
+      "packages": [
+        "account",
+        "lazy",
+        "study"
+      ],
+      "reason": "Plan load estimates are pure calculations over supplied quotas and fixed age coefficients, with no module-local user state."
+    },
+    {
       "source": "frontend/src/lib/user-agreement-content.ts",
       "bytes": 2351,
       "packages": [
@@ -1242,16 +1271,6 @@
         "lazy"
       ],
       "reason": "The lazy auth dialog and account legal pages read immutable agreement text; consent records and version constants are not cached in this content module."
-    },
-    {
-      "source": "frontend/src/lib/plan/load-model.ts",
-      "bytes": 2338,
-      "packages": [
-        "account",
-        "lazy",
-        "study"
-      ],
-      "reason": "Plan load estimates are pure calculations over supplied quotas and fixed age coefficients, with no module-local user state."
     },
     {
       "source": "frontend/src/lib/study-totals.ts",
@@ -1363,6 +1382,7 @@
     "frontend/src/lib/distinction-quiz.ts": "Question groups and results are derived from the shared database on demand; there is no module-level user-data cache.",
     "frontend/src/lib/grammarProgressPreferences.ts": "The WeakSet records only an idempotent legacy-migration marker per DB object; position values remain in the shared database.",
     "frontend/src/lib/speech-audio.ts": "Reading normalization and audio hashes are pure functions with no user state.",
+    "frontend/src/lib/plan/exam-load.ts": "The plan page and preset read the shared database and preferences for each forecast. The module retains no user data or scheduler state.",
     "frontend/src/lib/team-rules.ts": "Team periods, check-in eligibility, and duel scores are pure calculations over supplied values; the module keeps no mutable state.",
     "frontend/src/lib/plan/content-matrix.ts": "Setup previews and plan routes share deterministic matrices over bundled content counts; user input and preview results are passed to each call and never cached.",
     "frontend/src/lib/useStudyTimer.ts": "Timer state and intervals belong to each mounted React hook instance; no shared module state is retained.",
@@ -1371,8 +1391,8 @@
     "frontend/src/lib/page-share.weapp.ts": "Share cards are stored on the native page instance, not in module state, so the main-package and lazy copies see the same card.",
     "frontend/src/lib/grammar-form-target.ts": "Grammar form matching is a pure calculation over the supplied grammar point.",
     "frontend/src/lib/grammar-title-furigana.ts": "Memoized values are deterministic lookups over bundled title-furigana content, not user data.",
-    "frontend/src/lib/user-agreement-content.ts": "The lazy auth dialog and account legal pages read immutable agreement text; consent records and version constants are not cached in this content module.",
     "frontend/src/lib/plan/load-model.ts": "Plan load estimates are pure calculations over supplied quotas and fixed age coefficients, with no module-local user state.",
+    "frontend/src/lib/user-agreement-content.ts": "The lazy auth dialog and account legal pages read immutable agreement text; consent records and version constants are not cached in this content module.",
     "frontend/src/lib/study-totals.ts": "Study totals are queried from the shared database on demand; query results are not cached.",
     "frontend/src/lib/grammar-numbering.ts": "Ordinal maps are derived only from bundled grammar records and are safe package-local content caches.",
     "frontend/src/lib/grammar-meaning.ts": "Splits a grammar meaning string into paragraphs and table rows; pure functions over the argument, no module-local state.",
@@ -1428,7 +1448,7 @@
     },
     {
       "source": "frontend/src/components/DailyPlanPanel.tsx",
-      "bytes": 18270,
+      "bytes": 18804,
       "packages": [
         "account",
         "study"
@@ -1825,7 +1845,7 @@
     "frontend/src/components/DailyPlanSlider.weapp.tsx": "The lazy setup panel and account/study plan pages render native Sliders; values and commit callbacks are owned by each mounted parent, not this stateless adapter.",
     "frontend/src/components/JapaneseRubyText.weapp.tsx": "Ruby text is used by lazy tabs and independently loaded content/grammar routes."
   },
-  "duplicatedPageComponentBytes": 365681,
+  "duplicatedPageComponentBytes": 366215,
   "unapprovedPageComponents": [],
   "stalePageComponentAllowlist": [],
   "unapprovedPageComponentBytes": 0,
@@ -1836,7 +1856,7 @@
   "mainTopModules": [
     {
       "source": "frontend/src/lib/word-api.ts",
-      "bytes": 144682
+      "bytes": 144390
     },
     {
       "source": "frontend/src/app.css",

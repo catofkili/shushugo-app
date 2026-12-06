@@ -1,6 +1,6 @@
 import { getDatabase } from "../database";
 import type { WordCard } from "../../types/vocabulary";
-import { getReviewCapPreference, getStudyPreferences } from "../studyPreferences";
+import { getReviewCapPreference, getStudyPreferences, preExamNewPaused } from "../studyPreferences";
 import { rowObjectToCard as toWordCard } from "../models/word-card";
 import { perfRecord, perfTime } from "../perf-marks";
 import {
@@ -262,11 +262,12 @@ const reconcileStage1NewQuota = (day: string): boolean => {
       AND (${wordStartedSql()} OR p.known_forever = 1)
   `, [day], 0);
   const remainingNewQuota = Math.max(dailyNewQuota() - completedNewTasks, 0);
+  // 零点进入巩固期时，上一学习日的加餐可能还有未见卡。已开始的卡仍可继续复习。
+  const newTaskTypes = preExamNewPaused() ? "IN ('new','encore_new')" : "= 'new'";
 
   getDatabase().run(`
     DELETE FROM stage1_tasks
     WHERE reviewed_on = ?
-      AND task_type = 'new'
       AND word_id IN (
         SELECT word_id
         FROM (
@@ -277,7 +278,7 @@ const reconcileStage1NewQuota = (day: string): boolean => {
           JOIN progress p ON p.word_id = t.word_id
           JOIN words w ON w.id = t.word_id
           WHERE t.reviewed_on = ?
-            AND t.task_type = 'new'
+            AND t.task_type ${newTaskTypes}
             AND NOT ${dailyCollocationSql()}
             AND NOT ${wordStartedSql()}
             AND p.known_forever = 0

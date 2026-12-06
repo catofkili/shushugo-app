@@ -17,6 +17,7 @@ vi.mock("./storage", () => ({ requestFullSnapshot: vi.fn(), scheduleSave: vi.fn(
 
 import { ensureUserTables, today } from "./study-core";
 import { saveLevelPlanSettings } from "./level-plan";
+import { formatExamDate } from "./jlpt/exam-dates";
 import { planLevelRanks } from "./plan-level-order";
 import { createStage1Tasks } from "./word-api/stage1";
 import { getGrammarQuizSession, PLAN_GRAMMAR_LEVEL, submitGrammarQuizAnswer } from "./grammar-quiz";
@@ -56,7 +57,7 @@ describe("起点 N5、考 N3：先验之后新内容从 N4 开始", () => {
       startingLevel: "N5",
       familiarity: { words: 75, grammar: 75, kanji: 75, confusion: 75 },
       target: "N3",
-      examDate: "2026-12-06",
+      examDate: formatExamDate(new Date(Date.now() + 90 * 86_400_000)),
       startedOn: day
     });
     // 修之前同档随机排进来、昨天没背到的 N3 词：「欠着的」不能插到 N4 前面。

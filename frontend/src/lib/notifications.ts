@@ -389,7 +389,7 @@ export async function syncJlptPlanNotifications(
 
   for (let offset = 0; offset < JLPT_NOTIFICATION_DAYS; offset += 1) {
     if (input.daysLeft - offset < 0) break;          // 考完了就不再排
-    if (offset === 0 && input.todayClear) continue;   // 今天已经达标,不打扰
+    if (offset === 0 && input.todayClear && input.daysLeft > 0) continue; // 考试日即使无任务也照常发加油提醒
     const at = new Date(now);
     at.setDate(at.getDate() + offset);
     at.setHours(hour, minute, 0, 0);

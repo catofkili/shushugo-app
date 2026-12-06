@@ -5,7 +5,7 @@
     <text class="mode-note">{{active.length ? '高亮的段计入今天总量' : '当前学习模式有自己的题池，不按圆环排'}}</text>
     <canvas id="dailyPlanRing" canvas-id="dailyPlanRing" class="ring" width="240" height="240" bindtouchstart="touchStart" bindtouchmove="touchMove" bindtouchend="touchEnd" bindtouchcancel="touchEnd"></canvas>
     <view class="total-row"><text>今天总量</text><input type="number" value="{{active.length ? total : ''}}" disabled="{{!active.length || busy}}" placeholder="—" bindblur="editTotal" /><text>项 · 预计 {{minutes}} 分钟</text></view>
-    <text class="detail">用时按标准节奏计算，不使用个人历史速度。距下次 JLPT {{daysLeft}} 天。</text>
+    <text class="detail">用时按标准节奏计算，不使用个人历史速度。{{freshPaused ? '暂停新学' : daysLeft < 0 ? '已考完' : '距下次 JLPT ' + daysLeft + ' 天'}}</text>
     <view wx:for="{{rows}}" wx:key="kind" class="row {{item.active ? '' : 'muted'}} {{focus === item.kind ? 'focused' : ''}}" data-kind="{{item.kind}}" bindtap="pickFocus">
       <view class="dot" style="background: {{item.color}}"></view>
       <text class="row-name">{{item.label}}</text><text class="row-count">{{item.count}}</text>
@@ -14,7 +14,7 @@
     <view wx:if="{{focus}}" class="split">
       <text>{{focusRow.label}} · {{focusRow.count}} 项</text>
       <text class="detail">新学 {{focusRow.fresh}}（建议 ≥ {{focusRow.suggest.fresh}}，剩 {{focusRow.pool.unseen}} 没学）</text>
-      <slider min="0" max="{{focusRow.freshMax}}" value="{{focusRow.fresh}}" activeColor="#6FA83E" data-field="fresh" bindchange="changeAmount" />
+      <slider min="0" max="{{focusRow.freshMax}}" value="{{focusRow.fresh}}" disabled="{{busy || freshPaused}}" activeColor="#6FA83E" data-field="fresh" bindchange="changeAmount" />
       <text class="detail">复习 {{focusRow.review}}（建议 ≥ {{focusRow.suggest.review}}，今天到期 {{focusRow.pool.due}}）</text>
       <slider min="{{focusRow.reviewMin}}" max="{{focusRow.reviewMax}}" value="{{focusRow.review}}" disabled="{{busy || focusRow.pool.due <= focusRow.reviewMin}}" activeColor="#6FA83E" data-field="review" bindchange="changeAmount" />
       <button wx:if="{{focusRow.low}}" class="suggest" disabled="{{busy}}" bindtap="topUp">补到建议值 →</button>
@@ -28,7 +28,7 @@
     <view class="form-head"><text>卡片</text><text>新学</text><text>复习</text></view>
     <view wx:for="{{rows}}" wx:key="kind" class="form-row">
       <text>{{item.label}}</text>
-      <input type="number" value="{{item.fresh}}" disabled="{{busy}}" data-kind="{{item.kind}}" data-field="fresh" bindblur="editNumber" />
+      <input type="number" value="{{item.fresh}}" disabled="{{busy || freshPaused}}" data-kind="{{item.kind}}" data-field="fresh" bindblur="editNumber" />
       <input type="number" value="{{item.review}}" disabled="{{busy}}" data-kind="{{item.kind}}" data-field="review" bindblur="editNumber" />
     </view>
   </view>

@@ -42,10 +42,10 @@ export const MAX_DAILY_NEW_WORDS = 50;
 export const MAX_DAILY_NEW_GRAMMAR = 12;
 
 /** 备考阶段。数量怎么算全看它,别在别处再判一次天数。 */
-export type PlanPhase = "intake" | "consolidate" | "exam-week" | "past";
+export type PlanPhase = "intake" | "consolidate" | "exam-week" | "exam-day" | "past";
 
 export interface PlanInputs {
-  /** 今天(学习日,不是自然日) */
+  /** 备考阶段按当地自然日切换。 */
   today: Date;
   examDate: Date;
   /** 计划是哪天定的（目标 / 考期最后一次改动那天）。有它巩固期才按窗口缩；没有按 21 天 */
@@ -90,38 +90,34 @@ export const daysBetween = (from: Date, to: Date): number => {
 
 const phaseFor = (daysLeft: number, consolidation: number): PlanPhase => {
   if (daysLeft < 0) return "past";
+  if (daysLeft === 0) return "exam-day";
   if (daysLeft <= EXAM_WEEK_DAYS) return "exam-week";
   if (daysLeft <= consolidation) return "consolidate";
   return "intake";
 };
 
-/**
- * 摊还:每天要还的量 = 还剩多少 ÷ 还有几天,向上取整。
- * 天数 ≤ 0 时全压到今天——真到那天了就是今天全做完,没有"以后"可以摊。
- */
-const amortize = (remaining: number, days: number): number => {
-  if (remaining <= 0) return 0;
-  if (days <= 0) return remaining;
-  return Math.ceil(remaining / days);
+/** 日期口径也给发卡额度用，不能从偏好层反查含 SQL 的计划状态。 */
+export const planCalendar = (today: Date, examDate: Date, startedOn?: Date | null) => {
+  const daysLeft = daysBetween(today, examDate);
+  const consolidation = consolidationDays(startedOn ? daysBetween(startedOn, examDate) : null);
+  return { daysLeft, consolidation, phase: phaseFor(daysLeft, consolidation) };
 };
 
 export const computeDailyMinimum = (input: PlanInputs): DailyMinimum => {
-  const daysLeft = daysBetween(input.today, input.examDate);
-  const consolidation = consolidationDays(input.planStartedOn ? daysBetween(input.planStartedOn, input.examDate) : null);
-  const phase = phaseFor(daysLeft, consolidation);
+  const { daysLeft, consolidation, phase } = planCalendar(input.today, input.examDate, input.planStartedOn);
   // 考前 consolidation 天不再进新内容:新学的词在考试前根本走不完
   // 一个 FSRS 循环,考场上等于没记住,却要占掉复习时间。
-  const intakeDaysLeft = Math.max(daysLeft - consolidation, 0);
+  const reviewDays = Math.max(consolidation, EXAM_WEEK_DAYS);
+  const intakeDaysLeft = Math.max(daysLeft - reviewDays, 0);
   const takingNew = phase === "intake";
 
-  const newWords = takingNew ? amortize(input.unseenWords, intakeDaysLeft) : 0;
-  const newGrammar = takingNew ? amortize(input.unseenGrammar, intakeDaysLeft) : 0;
+  const newWords = takingNew ? Math.ceil(input.unseenWords / intakeDaysLeft) : 0;
+  const newGrammar = takingNew ? Math.ceil(input.unseenGrammar / intakeDaysLeft) : 0;
 
-  // 到期的分两块:今天到期的必须今天做完(不然明天就成了积压),
-  // 已经过期的那堆摊到一周里还,免得开屏就是 700 个直接把人劝退。
-  const backlogDays = Math.max(Math.min(BACKLOG_SPREAD_DAYS, daysLeft), 1);
-  const reviewWords = phase === "past" ? 0 : input.freshDueWords + amortize(input.overdueWords, backlogDays);
-  const reviewGrammar = phase === "past" ? 0 : input.freshDueGrammar + amortize(input.overdueGrammar, backlogDays);
+  // 考前一周也按 7 天摊积压。缩短分母会让考得越近、一天欠得越多，挤掉正常复习和休息。
+  // 没摊完的部分留到考后继续复习，考试当天不设最低量。
+  const reviewWords = daysLeft > 0 ? input.freshDueWords + Math.ceil(input.overdueWords / BACKLOG_SPREAD_DAYS) : 0;
+  const reviewGrammar = daysLeft > 0 ? input.freshDueGrammar + Math.ceil(input.overdueGrammar / BACKLOG_SPREAD_DAYS) : 0;
 
   const daysNeeded = Math.max(
     Math.ceil(input.unseenWords / MAX_DAILY_NEW_WORDS),
@@ -140,11 +136,8 @@ export const computeDailyMinimum = (input: PlanInputs): DailyMinimum => {
     // 进入巩固期后 newWords/newGrammar 会变成 0，不能再拿这两个“今天不进新”的数
     // 判断整份计划是否来得及。真正的问题是剩余内容按每日上限需要几天，而还能进
     // 新内容的天数已经归零；旧写法会把“还剩 1000 词、距考试 10 天”判成 feasible。
-    feasible: input.unseenWords === 0 && input.unseenGrammar === 0
-      || (takingNew
-        && Math.ceil(input.unseenWords / MAX_DAILY_NEW_WORDS) <= intakeDaysLeft
-        && Math.ceil(input.unseenGrammar / MAX_DAILY_NEW_GRAMMAR) <= intakeDaysLeft),
-    daysNeeded: daysNeeded + consolidation
+    feasible: daysNeeded === 0 || (takingNew && daysNeeded <= intakeDaysLeft),
+    daysNeeded: daysNeeded + reviewDays
   };
 };
 

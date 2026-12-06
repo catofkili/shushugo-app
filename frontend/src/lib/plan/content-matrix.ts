@@ -1,4 +1,4 @@
-import { consolidationDays, daysBetween, JLPT_TARGETS, MAX_DAILY_NEW_GRAMMAR, MAX_DAILY_NEW_WORDS, type JlptTarget } from "../jlpt/plan";
+import { consolidationDays, daysBetween, EXAM_WEEK_DAYS, JLPT_TARGETS, MAX_DAILY_NEW_GRAMMAR, MAX_DAILY_NEW_WORDS, type JlptTarget } from "../jlpt/plan";
 import type { Familiarity, StartingLevel } from "../level-plan";
 
 type Kind = keyof Familiarity;
@@ -58,7 +58,7 @@ export const previewLevelPlan = (input: {
   const today = input.today ?? new Date();
   const daysLeft = daysBetween(today, input.examDate);
   const totalDays = daysBetween(input.startedOn ?? today, input.examDate);
-  const reviewDays = consolidationDays(totalDays);
+  const reviewDays = Math.max(consolidationDays(totalDays), EXAM_WEEK_DAYS);
   // 不懂五十音时先预留约一周；真正解锁由 92 张基础假名的掌握进度决定。
   const kanaDays = input.startingLevel === "kana-none" && !input.kanaCompleted ? 7 : 0;
   const intakeDays = Math.max(0, daysLeft - reviewDays - kanaDays);

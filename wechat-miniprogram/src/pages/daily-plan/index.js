@@ -47,7 +47,7 @@ Page({
     const mode = studyMode.getStudyMode();
     this.setData({
       ready: true, error: '', mode, active: ACTIVE[mode] || [],
-      daysLeft: view.daysLeft, canUndo: Boolean(this.history.length),
+      daysLeft: view.daysLeft, freshPaused: view.freshPaused, canUndo: Boolean(this.history.length),
       target: preferences.getStudyPreferences().jlptTarget
     });
     this.render();
@@ -168,7 +168,7 @@ Page({
     const split = (kind, count) => {
       const old = this.plan[kind], oldTotal = old.fresh + old.review;
       // 空段没有可沿用的比例，新分到的量先记作新学。
-      const fresh = oldTotal ? Math.round(count * old.fresh / oldTotal) : count;
+      const fresh = this.data.freshPaused ? 0 : oldTotal ? Math.round(count * old.fresh / oldTotal) : count;
       return { fresh, review: count - fresh };
     };
     this.plan = { ...this.plan, [KINDS[a]]: split(KINDS[a], nextA), [KINDS[b]]: split(KINDS[b], total - nextA) };
@@ -201,7 +201,7 @@ Page({
     const kind = this.data.focus;
     if (!kind) return;
     const field = event.currentTarget.dataset.field;
-    if (!['fresh', 'review'].includes(field)) return;
+    if (!['fresh', 'review'].includes(field) || (field === 'fresh' && this.data.freshPaused)) return;
     const row = this.data.focusRow;
     const value = Math.max(field === 'review' ? row.reviewMin : 0,
       Math.min(field === 'review' ? row.reviewMax : FRESH_MAX[kind], clean(event.detail.value)));
@@ -213,7 +213,7 @@ Page({
   editNumber(event) {
     if (this.data.busy) return;
     const { kind, field } = event.currentTarget.dataset;
-    if (!KINDS.includes(kind) || !['fresh', 'review'].includes(field)) return;
+    if (!KINDS.includes(kind) || !['fresh', 'review'].includes(field) || (field === 'fresh' && this.data.freshPaused)) return;
     const value = clean(event.detail.value);
     if (this.plan[kind][field] === value) return;
     this.plan[kind] = { ...this.plan[kind], [field]: value };
@@ -237,7 +237,7 @@ Page({
     const current = active.reduce((sum, kind) => sum + this.plan[kind].fresh + this.plan[kind].review, 0);
     if (wanted === current) return;
     const next = { ...this.plan };
-    if (!current) next[active[0]] = { fresh: wanted, review: 0 };
+    if (!current) next[active[0]] = this.data.freshPaused ? { fresh: 0, review: wanted } : { fresh: wanted, review: 0 };
     else {
       const ratio = wanted / current;
       active.forEach((kind) => {

@@ -158,8 +158,8 @@ export const autoPlanReviewCap = (kind: PlanReviewKind, day = today()): number =
  * 0 = 该类自动档（autoPlanReviewCap），且不超过单词上限；n = 用户自己定的。
  * 计划（daily-plan）和出题（grammar-quiz / mixed-cards）都从这里取，别各写一份。
  */
-export const planReviewLimit = (cap: number, kind: PlanReviewKind, day = today()) =>
-  cap === PLAN_REVIEW_DISABLED ? 0 : cap > 0 ? cap : Math.min(autoPlanReviewCap(kind, day), dailyReviewCap(getReviewCapPreference(), day));
+export const planReviewLimit = (cap: number, kind: PlanReviewKind, day = today(), wordLimit?: number) =>
+  cap === PLAN_REVIEW_DISABLED ? 0 : cap > 0 ? cap : Math.min(autoPlanReviewCap(kind, day), wordLimit ?? dailyReviewCap(getReviewCapPreference(), day));
 
 /**
  * 疲劳检测：今天答题已不少于 40 个，且最近 20 个的出错率 ≥40% 并比全天

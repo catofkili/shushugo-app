@@ -18,18 +18,22 @@ export function predictLoad(input: {
   dailyNew: Record<LoadKind, number>;
   existingDuePerWeek?: Array<Partial<Record<LoadKind, number>>>;
   intakeDaysLeft?: number;
+  /** 从第几天开始进新，窗口内的天数由 intakeDaysLeft 决定。 */
+  intakeStartDay?: number;
   weeks?: number;
 }): LoadPrediction {
   const weeks = Math.max(1, Math.min(12, input.weeks ?? 8));
-  const intakeWeeks = Math.ceil(Math.max(0, input.intakeDaysLeft ?? weeks * 7) / 7);
+  const intakeStart = Math.max(0, input.intakeStartDay ?? 0);
+  const intakeEnd = intakeStart + Math.max(0, input.intakeDaysLeft ?? weeks * 7);
   const perWeek = Array.from({ length: weeks }, (_, weekIndex) => {
     let seconds = 0;
     let answers = 0;
     for (const kind of Object.keys(SECONDS) as LoadKind[]) {
       let dailyAnswers = Number(input.existingDuePerWeek?.[weekIndex]?.[kind] ?? 0) / 7;
-      for (let cohort = 0; cohort <= weekIndex && cohort < intakeWeeks; cohort += 1) {
+      for (let cohort = Math.floor(intakeStart / 7); cohort <= weekIndex && cohort * 7 < intakeEnd; cohort += 1) {
         const age = weekIndex - cohort;
-        dailyAnswers += input.dailyNew[kind] * (ANSWERS_BY_AGE_WEEK[age] ?? 0.5);
+        const days = Math.min((cohort + 1) * 7, intakeEnd) - Math.max(cohort * 7, intakeStart);
+        dailyAnswers += input.dailyNew[kind] * (ANSWERS_BY_AGE_WEEK[age] ?? 0.5) * days / 7;
       }
       answers += dailyAnswers;
       seconds += dailyAnswers * SECONDS[kind];

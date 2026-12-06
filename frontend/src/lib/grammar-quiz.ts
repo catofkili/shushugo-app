@@ -3,7 +3,7 @@ import { parseFurigana } from "./furigana-data";
 import { ensureGrammarProgressInitialized } from "./grammar-api";
 import { firstValue, rowsFor, studyDayEnd, today } from "./study-core";
 import { PLAN_REVIEW_AUTO, planReviewLimit } from "./review-budget";
-import { getDailyGrammarGoal, getEffectiveStudyPreferences, levelAdvanceNewCap, levelAdvanceTarget } from "./studyPreferences";
+import { getDailyGrammarGoal, getEffectiveStudyPreferences, levelAdvanceNewCap, levelAdvanceTarget, preExamNewPaused } from "./studyPreferences";
 import { levelsInScope } from "./jlpt/plan";
 import { planLevelRankSql, priorBaselineSql } from "./plan-level-order";
 import { priorGateSql, priorIdsForEntity, undoPriorValidation, withPriorValidation } from "./prior-pacing";
@@ -251,6 +251,8 @@ const encoreQuota = (level: string, day: string) => {
  * 接续 + 用法，不是一个词形。设置页「每日学习量」里两根滑杆，各排各的一份、互不挤占。
  */
 export const grammarNewQuota = (level: string, day = today()) => {
+  // 停新按自然日切换，隔天凌晨四点前也不能用上一学习日的加餐。
+  if (preExamNewPaused()) return 0;
   const quota = Math.max(getDailyGrammarGoal() + encoreQuota(level, day) - newDoneTodayCount(level, day), 0);
   const cap = levelAdvanceNewCap("grammar");
   // 已存在的加餐额度也不能越过「这一级收尾后只复习」的选择。
@@ -700,6 +702,7 @@ export const extendGrammarQuizPlan = (
   level: string,
   count = GRAMMAR_ENCORE_SIZE
 ): GrammarQuizSession => {
+  if (preExamNewPaused()) return getGrammarQuizSession(level);
   const day = today();
   const remaining = firstValue<number>(`
     SELECT COUNT(*)

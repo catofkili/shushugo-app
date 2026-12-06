@@ -46,6 +46,7 @@ import {
   getWordSession,
   getWordStats,
   getQuickStudySession,
+  startEncore,
   submitKanjiUnitAnswer,
   submitWordAnswer
 } from "./word-api";
@@ -108,6 +109,58 @@ beforeEach(async () => {
 });
 
 describe("三个方向平级、互不干扰", () => {
+  it.each([new Date(2026, 10, 19, 12), new Date(2026, 11, 4, 12), new Date(2026, 11, 6, 12)])(
+    "JLPT 停新期间 %s 续杯只补积压，积压清空后不发新词", (now) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(now);
+        prefStore.set("mn-study-preferences", JSON.stringify({
+          ...defaultStudyPreferences, jlptExamDate: "2026-12-06", jlptPlanStartedOn: "2026-09-26"
+        }));
+        testDb.run("UPDATE progress SET fsrs_due='2099-01-01' WHERE word_id <= 20");
+        expect(getWordSession().card).toBeNull();
+        testDb.run("INSERT INTO stage1_tasks (reviewed_on, word_id, task_type, order_index) VALUES (?, 2, 'review', 1)", [today()]);
+        testDb.run("UPDATE progress SET fsrs_due='2026-11-01' WHERE word_id=1");
+
+        const review = startEncore(10);
+        expect(review.card?.id).toBe(1);
+        expect(count("SELECT COUNT(*) FROM stage1_tasks WHERE task_type='encore_new'")).toBe(0);
+        testDb.run("UPDATE progress SET fsrs_due='2099-01-01' WHERE word_id=1");
+        const done = startEncore();
+        expect(done.card).toBeNull();
+        expect(done.stats.encore).toMatchObject({ available: false, size: 0 });
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+  );
+
+  it("自然日跨进巩固期，只清掉尚未开始的续杯词", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 10, 18, 23));
+      prefStore.set("mn-study-preferences", JSON.stringify({
+        ...defaultStudyPreferences, dailyGoal: 0, jlptExamDate: "2026-12-06", jlptPlanStartedOn: "2026-09-26"
+      }));
+      testDb.run("UPDATE progress SET fsrs_due='2099-01-01' WHERE word_id <= 20");
+      expect(getWordSession().card).toBeNull();
+      const day = today();
+      const card = startEncore().card!;
+      expect(count("SELECT COUNT(*) FROM stage1_tasks WHERE task_type='encore_new'")).toBe(5);
+      submitWordAnswer(card.id, "know");
+
+      vi.setSystemTime(new Date(2026, 10, 19, 2));
+      expect(today()).toBe(day);
+      continueTodayPlanStudy();
+      expect(count("SELECT COUNT(*) FROM stage1_tasks WHERE task_type='encore_new'")).toBe(1);
+      expect(count("SELECT word_id FROM stage1_tasks WHERE task_type='encore_new'")).toBe(card.id);
+      const unseen = count("SELECT word_id FROM progress WHERE seen_count=0 AND known_forever=0 LIMIT 1");
+      expect(addWordToTodayEncore(unseen)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("快速学习按陌生度(stability 低者先)稳定输出，不使用普通会话的随机首屏", () => {
     const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
     // 欠得最久的 #1 是老朋友(stability 30),昨天到期的 #10000 才刚学会(0.5):陌生的先出

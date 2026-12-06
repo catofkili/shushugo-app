@@ -51,6 +51,8 @@ assert.equal(page.data.setupPreview.content.words, unseenInLevels(['N5', 'N4', '
 page.pickStart({ currentTarget: { dataset: { value: 'kana-none' } } });
 page.pickSetupTarget({ currentTarget: { dataset: { value: 'N4' } } });
 assert.equal(page.data.setupPreview.content.words, unseenInLevels(['N5', 'N4']), '起点和目标改变后按真实未学记录计算');
+// 首次设定回归走一场仍在推进期的考试，测试当天正好是首场考期时也一样。
+page.pickExamDate({ currentTarget: { dataset: { date: page.data.examOptions[1].value } } });
 await page.saveSetup();
 assert.equal(page.data.error, '');
 assert.equal(page.data.setupOpen, false);
