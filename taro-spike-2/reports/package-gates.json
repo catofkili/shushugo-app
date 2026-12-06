@@ -2,8 +2,8 @@
   "maxBytes": 1900000,
   "packages": {
     "main": {
-      "bytes": 1899919,
-      "passes": true
+      "bytes": 1900502,
+      "passes": false
     },
     "study": {
       "bytes": 1619357,
@@ -1868,7 +1868,7 @@
     },
     {
       "source": "frontend/src/lib/sync-api.ts",
-      "bytes": 124808
+      "bytes": 127362
     },
     {
       "source": "frontend/src/design.css",
@@ -1895,5 +1895,5 @@
       "bytes": 77298
     }
   ],
-  "passes": true
+  "passes": false
 }

@@ -2,7 +2,7 @@
   "limitBytes": 2097152,
   "packages": {
     "main": {
-      "bytes": 1899919,
+      "bytes": 1900502,
       "mib": 1.812,
       "passes": true
     },
@@ -67,7 +67,7 @@
       "passes": true
     }
   },
-  "totalBytes": 11565339,
+  "totalBytes": 11565922,
   "files": [
     {
       "path": "lazy/tabs.js",
@@ -77,7 +77,7 @@
     {
       "path": "common.js",
       "package": "main",
-      "bytes": 807062
+      "bytes": 807645
     },
     {
       "path": "grammar-foundation/grammar.js",

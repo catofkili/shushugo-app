@@ -1269,6 +1269,8 @@ const mergeCloudDatabase = async (
   return { status: "merged", automatic, message };
 };
 
+let silentReloginTried = false;
+
 /**
  * 会话已失效（token 过期或在别处被吊销）：清掉本地登录态并提示重新登录。
  * 学习数据一律保留 —— 本机数据的归属仍然是这个账号，重新登录后按行合并即可。
@@ -1409,6 +1411,28 @@ export async function autoSyncCloudDatabase(trigger: CloudSyncTrigger = "startup
         // token 有效期 30 天。过期后如果什么都不做，自动同步只会每 5 分钟
         // 静默失败一次，用户完全不知道自己早就没在同步了。
         if (error instanceof CloudRequestError && error.status === 401) {
+          /*
+         * 小程序：令牌过期（连续 30 天没打开，服务端用着会滑动续期）时先用 wx.login 静默换一张，
+         * 不让用户看见「登录已过期」、也不让同步停摆（审计 #12，2026-12-06）。
+         * 只认同一个账号：服务端按 openid 找到的账号 email 必须和本机存的一致，否则不保存、照旧登出 ——
+         * 换了微信号还静默换成别人的账号，下一次同步就把本机整库并进那个账号（审计 B-2 同一类）。
+         * 每次启动只试一次，失败就走原来的登出提示。
+         * （写成内联、不单独一个 async 函数：Taro 主包只剩几百字节，每个 async 函数都会展开成一整段 regenerator。）
+         */
+          const { email, authProviders } = await getCloudSession();
+          if (!silentReloginTried && Capacitor.getPlatform() === "wechat" && authProviders?.includes("wechat")) {
+            silentReloginTried = true;
+            // 不带 create_account：服务端只认已有账号，静默路径绝不建号
+            const data = await new Promise<{ code: string }>((success, fail) => (globalThis as any).wx.login({ success, fail }))
+              .then(({ code }) => requestJson<TokenResponse>("/api/auth/wechat", { method: "POST", body: JSON.stringify({ code }) }))
+              .catch(() => null);
+            if (data && data.email === email) {
+              await saveCloudSession(data);
+              // 这一轮还占着 autoSyncInFlight，当场请求会被并进这一轮吞掉；等它收尾再同步
+              setTimeout(() => requestCloudAutoSync("login"), 0);
+              return { status: "idle", automatic: true };
+            }
+          }
           return await handleExpiredSession();
         }
         if (!(error instanceof CloudRequestError && error.status === 409)) {

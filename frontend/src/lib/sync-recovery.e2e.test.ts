@@ -51,6 +51,7 @@ const token = "recovery-test-token";
 const stateKey = `mn_cloud_sync_state:${encodeURIComponent(email)}`;
 const reviewTables = ["reviews", "grammar_reviews", "kana_reviews", "kanji_unit_reviews", "kanji_char_reviews", "confusion_reviews"] as const;
 const storage = new Map<string, string>();
+let wechatEmail = email; // /api/auth/wechat 认回哪个账号；换微信号的用例改它
 let client: typeof import("./sync-api");
 let database: typeof import("./database");
 let db: Database;
@@ -75,7 +76,7 @@ function createServer() {
     const url = new URL(String(input), "https://sync.invalid");
     const headers = new Headers(init?.headers);
     requests.push(url.pathname);
-    if (url.pathname === "/api/auth/wechat") return json({ access_token: token, email, emailVerified: true, authProviders: ["wechat"] });
+    if (url.pathname === "/api/auth/wechat") return json({ access_token: token, email: wechatEmail, emailVerified: true, authProviders: ["wechat"] });
     if (headers.get("authorization") !== `Bearer ${token}`) return json({ detail: "Unauthorized" }, 401);
     if (url.pathname === "/api/sync/status") return json({ available: Boolean(bytes), last_modified: modified, generation });
     if (url.pathname === "/api/sync/pull") {
@@ -194,6 +195,8 @@ beforeEach(async () => {
   vi.stubEnv("VITE_SYNC_API_URL", "https://sync.invalid");
   server = createServer();
   vi.stubGlobal("fetch", server.fetch);
+  wechatEmail = email;
+  vi.stubGlobal("wx", { login: ({ success }: { success: (value: { code: string }) => void }) => success({ code: "silent-wx-code" }) });
   client = undefined as unknown as typeof client;
   await boot();
 });
@@ -269,5 +272,34 @@ describe("真实 SQLite 云备份恢复", () => {
     expect(response.status).toBe(409);
     expect(server.generation).toBe(1);
     expect(await cloudRecords()).toEqual(original);
+  });
+  it("6. 令牌过期（审计 #12）：小程序用 wx.login 静默换回同一账号，不登出，之后照常同步", async () => {
+    const original = await backedUpDevice();
+    const { Preferences } = await import("@capacitor/preferences");
+    await Preferences.set({ key: "mn_cloud_sync_token", value: "expired-token" });
+    learn(1);
+    const expected = records();
+    expect(expected.reviews.length).toBe(original.reviews.length + 1);
+    // 直接标脏（不走 requestCloudAutoSync，免得它带着过期令牌抢先跑一轮）
+    const state = JSON.parse((await Preferences.get({ key: stateKey })).value!);
+    await Preferences.set({ key: stateKey, value: JSON.stringify({ ...state, localDirty: true }) });
+    await expect(client.autoSyncCloudDatabase("startup")).resolves.toMatchObject({ status: "idle" });
+    expect((await client.getCloudSession()).token).toBe(token);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await expect(client.autoSyncCloudDatabase("login")).resolves.toMatchObject({ status: expect.stringMatching(/uploaded|idle/) });
+    expect(await cloudRecords()).toEqual(expected);
+  });
+
+  it("7. 令牌过期但 wx.login 认回的是别的账号：不保存、照旧登出，绝不把本机库并过去", async () => {
+    await backedUpDevice();
+    const { Preferences } = await import("@capacitor/preferences");
+    await Preferences.set({ key: "mn_cloud_sync_token", value: "expired-token" });
+    wechatEmail = "someone-else@example.invalid";
+    const pushesBefore = server.pushes.length;
+    await expect(client.autoSyncCloudDatabase("startup")).resolves.toMatchObject({ status: "signed-out" });
+    const session = await client.getCloudSession();
+    expect(session.token).toBeFalsy();
+    expect(session.email).toBe(email);
+    expect(server.pushes).toHaveLength(pushesBefore);
   });
 });
