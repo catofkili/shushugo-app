@@ -963,6 +963,27 @@ const bearerTokenHash = async (request: Request) => {
   return match ? await sha256(match[1]) : null;
 };
 
+/**
+ * 滑动续期（2026-12-06）：令牌用着就不过期，30 天是「连续 30 天没打开」才过期。
+ *
+ * 原来 TOKEN_TTL_DAYS 只在登录时设一次、从不续期 —— 每个账号登录满 30 天，同步就停一次
+ * （小程序 0.2.6 修好同步后，等于 30 天后对每个微信用户重演一次 cherish 的事故，见
+ * docs/audits/2026-11-10-catastrophic-bug-audit.md #12）。
+ * 只在剩余不足 TTL-7 天时才写库：每张令牌每周最多一次 UPDATE，不给每个请求加一次写。
+ * 审核账号的会话被 reviewLogin 夹在一次性密码的截止时间上，绝不能续（续了等于密码永不过期）。
+ */
+const SESSION_RENEW_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+const renewSession = async (env: Env, tokenHash: string, expiresAt: string) => {
+  const now = Date.now();
+  const ttl = TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000;
+  if (new Date(expiresAt).getTime() - now > ttl - SESSION_RENEW_AFTER_MS) return;
+  await env.DB.prepare(`
+    UPDATE sessions SET expires_at = ?
+    WHERE token_hash = ? AND expires_at > ?
+      AND user_id NOT IN (SELECT id FROM users WHERE email = ?)
+  `).bind(new Date(now + ttl).toISOString(), tokenHash, new Date(now).toISOString(), REVIEW_ACCOUNT_EMAIL).run();
+};
+
 const currentUser = async (request: Request, env: Env) => {
   const tokenHash = await bearerTokenHash(request);
   if (!tokenHash) return null;
@@ -974,6 +995,7 @@ const currentUser = async (request: Request, env: Env) => {
   `).bind(tokenHash).first<SessionRow>();
 
   if (!session || new Date(session.expires_at).getTime() <= Date.now()) return null;
+  await renewSession(env, tokenHash, session.expires_at);
   return session.user_id;
 };
 
@@ -1007,6 +1029,7 @@ const requireVerifiedUser = async (request: Request, env: Env) => {
   if (!session || new Date(session.expires_at).getTime() <= Date.now()) {
     throw json({ detail: "Invalid or expired token" }, 401);
   }
+  await renewSession(env, tokenHash, session.expires_at);
   if (env.RESEND_API_KEY && !session.email_verified_at && !session.has_wechat_identity) {
     throw json({ detail: "请先在设置中完成邮箱验证，再使用云同步。" }, 403);
   }

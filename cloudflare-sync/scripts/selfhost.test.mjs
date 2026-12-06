@@ -299,6 +299,28 @@ try {
     const config = await runtime.worker.fetch(new Request("http://127.0.0.1:8787/api/auth/config"), runtime.env, { waitUntil() {} });
     assert.deepEqual(await config.json(), { appleEnabled: true, appleClientId: "com.shushugo.app", wechatAppEnabled: false, turnstileEnabled: false, reviewLoginOpen: false });
 
+    // 令牌滑动续期（2026-12-06，审计 #12）：用着就续到 30 天；剩余多于 23 天不写库；过期的不复活；审核账号不续。
+    const dayMs = 24 * 60 * 60 * 1000;
+    const tokenHashOf = (token) => createHash("sha256").update(token).digest("base64url");
+    const addSession = (userId, email, token, daysLeft) => {
+      runtime.db.prepare("INSERT OR IGNORE INTO users(id, email, password_hash, password_salt, created_at) VALUES (?, ?, 'x', 'x', ?)").run(userId, email, new Date().toISOString());
+      runtime.db.prepare("INSERT INTO sessions(token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)").run(tokenHashOf(token), userId, new Date().toISOString(), new Date(Date.now() + daysLeft * dayMs).toISOString());
+    };
+    const daysLeftOf = (token) => (Date.parse(runtime.db.prepare("SELECT expires_at FROM sessions WHERE token_hash = ?").get(tokenHashOf(token)).expires_at) - Date.now()) / dayMs;
+    const callWith = (token) => runtime.worker.fetch(new Request("http://127.0.0.1:8787/api/sync/status", { headers: { authorization: `Bearer ${token}` } }), runtime.env, { waitUntil() {} });
+    addSession("renew-user", "renew@example.com", "renew-old", 3);
+    addSession("renew-user", "renew@example.com", "renew-fresh", 28);
+    addSession("renew-user", "renew@example.com", "renew-dead", -1);
+    addSession("review-user", "review@shushugo.com", "review-token", 3);
+    assert.notEqual((await callWith("renew-old")).status, 401);
+    assert.ok(daysLeftOf("renew-old") > 29.9, "用着的令牌要续到 30 天");
+    await callWith("renew-fresh");
+    assert.ok(daysLeftOf("renew-fresh") < 28.1, "剩余多于 23 天不写库");
+    assert.equal((await callWith("renew-dead")).status, 401);
+    assert.ok(daysLeftOf("renew-dead") < 0, "过期令牌不许复活");
+    await callWith("review-token");
+    assert.ok(daysLeftOf("review-token") < 3.1, "审核账号会话夹在一次性密码截止时间上，不续");
+
     const token = "adapter-route-token";
     const now = new Date().toISOString();
     runtime.db.prepare("INSERT INTO users(id,email,password_hash,password_salt,created_at) VALUES(?,?,?,?,?)")

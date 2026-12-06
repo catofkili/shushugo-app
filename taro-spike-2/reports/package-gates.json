@@ -2,19 +2,19 @@
   "maxBytes": 1900000,
   "packages": {
     "main": {
-      "bytes": 1899164,
+      "bytes": 1899745,
       "passes": true
     },
     "study": {
-      "bytes": 1618093,
+      "bytes": 1618096,
       "passes": true
     },
     "account": {
-      "bytes": 331923,
+      "bytes": 331920,
       "passes": true
     },
     "content-pages": {
-      "bytes": 1177782,
+      "bytes": 1177773,
       "passes": true
     },
     "features": {
@@ -42,7 +42,7 @@
       "passes": true
     },
     "lazy": {
-      "bytes": 1164025,
+      "bytes": 1164024,
       "passes": true
     },
     "jlpt-bank": {
@@ -1848,7 +1848,7 @@
     },
     {
       "source": "frontend/src/lib/sync-api.ts",
-      "bytes": 124808
+      "bytes": 127362
     },
     {
       "source": "frontend/src/design.css",
