@@ -587,6 +587,50 @@ describe("占位行不参与 LWW", () => {
     expect(Number(rows(testDb, `SELECT seen_count FROM progress WHERE word_id = ${wordId}`)[0].seen_count)).toBe(9);
   });
 
+  it("起点先验不盖「现在」：重装后先选起点再登录，云端真学过的进度不被先验盖掉；反过来本机真学过的也不被云端先验盖掉（审计 #1）", async () => {
+    const { applyLevelStartingPoint } = await import("../level-starting-point");
+    const settings = {
+      startingLevel: "N4", target: "N3", examKind: "jlpt", examDate: "2026-12-06", startedOn: "2026-09-22",
+      familiarity: { words: 60, grammar: 60, kanji: 60, confusion: 60 }
+    } as const;
+    // 重装后的新库：先不登录，选了起点
+    ensureUserTables();
+    await applyLevelStartingPoint(settings, new Date("2026-09-22T12:00:00Z"), "test");
+    const wordId = Number(rows(testDb, "SELECT CAST(entity_key AS INTEGER) AS id FROM level_prior_baselines WHERE entity = 'words' LIMIT 1")[0].id);
+    const local = testDb.export();
+
+    // 云端：同一个词真学过（盖着更早的真实时间戳）
+    testDb = new SQL.Database(new Uint8Array(readFileSync(seedPath)));
+    ensureSyncSchema();
+    ensureUserTables();
+    withoutSyncStamp(() => testDb.run("INSERT OR IGNORE INTO progress (word_id) SELECT id FROM words"));
+    testDb.run("UPDATE progress SET seen_count = 9, fsrs_stability = 77 WHERE word_id = ?", [wordId]);
+    testDb.run("UPDATE progress SET sync_updated_at = '2026-01-01T00:00:00.000Z' WHERE word_id = ?", [wordId]);
+    const snapshot = await exportSyncSnapshot();
+
+    testDb = new SQL.Database(local);
+    ensureSyncSchema();
+    await mergeDatabaseBytes(snapshot);
+    const merged = rows(testDb, `SELECT seen_count, fsrs_stability FROM progress WHERE word_id = ${wordId}`)[0];
+    expect(Number(merged.seen_count)).toBe(9);
+    expect(Number(merged.fsrs_stability)).toBe(77);
+
+    // 反方向：本机真学过（戳更早），云端是另一台设备刚写的先验 —— 本机真实那行留下
+    const prior = await (async () => {
+      testDb = new SQL.Database(local);
+      ensureSyncSchema();
+      return exportSyncSnapshot();
+    })();
+    testDb = new SQL.Database(new Uint8Array(readFileSync(seedPath)));
+    ensureSyncSchema();
+    ensureUserTables();
+    withoutSyncStamp(() => testDb.run("INSERT OR IGNORE INTO progress (word_id) SELECT id FROM words"));
+    testDb.run("UPDATE progress SET seen_count = 4, fsrs_reps = 3, fsrs_stability = 55, fsrs_state = 2 WHERE word_id = ?", [wordId]);
+    testDb.run("UPDATE progress SET sync_updated_at = '2026-01-01T00:00:00.000Z' WHERE word_id = ?", [wordId]);
+    await mergeDatabaseBytes(prior);
+    expect(Number(rows(testDb, `SELECT fsrs_stability FROM progress WHERE word_id = ${wordId}`)[0].fsrs_stability)).toBe(55);
+  }, 60000);
+
   it("混合学习那两张表的占位行也不盖时间戳", async () => {
     const { materializeKanjiChars } = await import("../kanji-char-cards");
     const { materializeConfusionCards } = await import("../confusion-cards");

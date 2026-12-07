@@ -52,7 +52,7 @@
       "passes": true
     },
     "lazy": {
-      "bytes": 1166146,
+      "bytes": 1166517,
       "mib": 1.112,
       "passes": true
     },
@@ -67,7 +67,7 @@
       "passes": true
     }
   },
-  "totalBytes": 11565786,
+  "totalBytes": 11566157,
   "files": [
     {
       "path": "lazy/tabs.js",
@@ -617,7 +617,7 @@
     {
       "path": "lazy/sync-merge.js",
       "package": "lazy",
-      "bytes": 10823
+      "bytes": 11194
     },
     {
       "path": "account/pro/index.js",

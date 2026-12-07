@@ -146,6 +146,23 @@ const compareVersion = (left: VersionedItem, right: VersionedItem): number => {
   return left.originDevice > right.originDevice ? 1 : -1;
 };
 
+/**
+ * ⚠️ 进度行「只有先验或占位」时不参与按时间 LWW 和真实作答比新旧（审计 #1，2026-12-07 修）。
+ * 起点先验是程序写的，盖的是「现在」：重装后先「先不登录」选起点、再登录，先验行比云端真学过
+ * 那一行新，按戳 LWW 就把单词 / 语法的 FSRS 状态整行盖掉（作答流水还在，进度丢了）。
+ * 不能改成先验写入不盖戳（withoutSyncStamp）：那样另一台设备换起点后的先验也同步不过来，
+ * 进度行和 level_prior_baselines 对不上（pool-change-guard.test「跨设备合并」会红）。
+ * 所以判据放在合并：一边真答过、另一边只是先验 / 占位 → 真答过的赢；两边同类才看时间戳。
+ * 「弱」= 没标熟知、FSRS 一次没答（reps 为 0 / 空），且要么没见过、要么是先验的形状（state=2）。
+ * 只对带 fsrs_reps 列的表生效（progress、语法进度、汉字卡、辨析卡）。
+ * 守护测试：merge.test.ts「起点先验不盖『现在』」。
+ */
+const isPriorOrPlaceholder = (row: Row | undefined): boolean => {
+  if (!row || !("fsrs_reps" in row)) return false;
+  if (Number(row.known_forever ?? 0) === 1 || Number(row.fsrs_reps ?? 0) > 0) return false;
+  return !Number(row.seen_count ?? 0) || Number(row.fsrs_state) === 2;
+};
+
 const stateOf = (db: Database, sourceOrigin: string, entries: SyncedTable[]): DatabaseState => {
   const rows = new Map<string, Map<string, VersionedItem>>();
 
@@ -218,6 +235,14 @@ const mergeItems = (
 
     // append / union 仍然用版本解决同一自然键的删除和重复写入；reviews
     // 用 sync_uid 做事件身份，不再把秒级 created_at 当成去重键。
+    if (entry.strategy === "lww" && !localItem.deleted && !remoteItem.deleted) {
+      const localWeak = isPriorOrPlaceholder(localItem.row);
+      const remoteWeak = isPriorOrPlaceholder(remoteItem.row);
+      if (localWeak !== remoteWeak) {
+        merged.set(key, localWeak ? remoteItem : localItem);
+        continue;
+      }
+    }
     if (entry.strategy === "append" || entry.strategy === "union" || entry.strategy === "lww") {
       merged.set(key, compareVersion(localItem, remoteItem) >= 0 ? localItem : remoteItem);
     }
