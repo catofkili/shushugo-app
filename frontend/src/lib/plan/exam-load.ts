@@ -1,11 +1,19 @@
+import { CONFUSION_NOT_MASTERED_SQL } from "../confusion-cards";
 import { rowsFor, studyDayEnd, today } from "../database/db-utils";
+import { GRAMMAR_FSRS, WORD_FSRS } from "../fsrs-store";
 import type { JlptPlanStatus } from "../jlpt/status";
 import { forecastPriorReleases, pendingPriorSql, PRIOR_ENTITIES } from "../prior-pacing";
 import { dailyReviewCap, planReviewLimit } from "../review-budget";
 import { getStudyPreferences, postExamChoice, postExamRecovery, postExamReviewCaps } from "../studyPreferences";
 import { predictLoad, type LoadKind } from "./load-model";
 
-const TABLES = { words: "progress", grammar: "grammar_progress", kanji: "kanji_char_memory", confusion: "confusion_progress" };
+// 只读已有的复习状态，预测时无需为汉字或辨析加载题面分包。
+const REVIEW_ELIGIBILITY = {
+  words: WORD_FSRS.eligible,
+  grammar: GRAMMAR_FSRS.eligible,
+  kanji: "known_forever = 0 AND seen_count > 0",
+  confusion: `known_forever = 0 AND seen_count > 0 AND ${CONFUSION_NOT_MASTERED_SQL}`
+};
 const WEEKS = 8;
 const DAYS = WEEKS * 7;
 
@@ -37,18 +45,19 @@ export function predictExamLoad({ status, isPro, proposed, now = new Date() }: {
   });
   const existingDuePerWeek: Array<Partial<Record<LoadKind, number>>> = Array.from({ length: WEEKS }, () => ({}));
 
-  for (const kind of Object.keys(TABLES) as LoadKind[]) {
+  for (const kind of Object.keys(REVIEW_ELIGIBILITY) as LoadKind[]) {
     if (!isPro && kind !== "words") continue;
-    const table = TABLES[kind];
-    const prior = forecastPriorReleases(kind, priorEnds);
+    const { table, idColumn } = PRIOR_ENTITIES[kind];
+    const eligible = REVIEW_ELIGIBILITY[kind];
+    const prior = forecastPriorReleases(kind, priorEnds, eligible);
     const scheduled = Array<number>(DAYS).fill(0);
     let backlog = 0;
     let offset = 0;
     // 先把午夜前的积压聚成一行，再按当地零点把未来到期卡分桶。
     for (const row of rowsFor(`
       SELECT CASE WHEN fsrs_due < ? THEN '' ELSE fsrs_due END AS due, COUNT(*) AS n
-      FROM ${table} WHERE known_forever = 0 AND fsrs_due < ?
-        AND NOT ${pendingPriorSql(kind, `${table}.${PRIOR_ENTITIES[kind].idColumn}`)}
+      FROM ${table} WHERE ${eligible} AND fsrs_due < ?
+        AND NOT ${pendingPriorSql(kind, `${table}.${idColumn}`)}
       GROUP BY 1 ORDER BY 1
     `, [bounds[0], bounds[DAYS]])) {
       if (row.due === "") { backlog = Number(row.n); continue; }

@@ -1,5 +1,5 @@
 import { JLPT_TARGETS, planCalendar, type JlptTarget, type PlanPhase } from "./jlpt/plan";
-import { defaultExamDate, formatExamDate, isExamKind, parseExamDate, type ExamKind } from "./jlpt/exam-dates";
+import { formatExamDate, isExamKind, nextExamDate, parseExamDate, type ExamKind } from "./jlpt/exam-dates";
 import { firstValue, getState, setState } from "./database/db-utils";
 import { collocationWordSql, newWordEligibleSql } from "./word-learning-scope";
 
@@ -202,10 +202,8 @@ export const normalizeStudyPreferences = (value: Partial<StudyPreferences> = {})
     ? (value.jlptTarget as JlptTarget)
     : defaultStudyPreferences.jlptTarget,
   planExamKind: isExamKind(value.planExamKind) ? value.planExamKind : "jlpt",
-  // 格式不合法就当没填,由 jlpt/status.ts 回落到自动算下一场
-  jlptExamDate: /^\d{4}-\d{2}-\d{2}$/.test(String(value.jlptExamDate ?? ""))
-    ? String(value.jlptExamDate)
-    : defaultStudyPreferences.jlptExamDate,
+  // 空值才代表自动考期；有值但无法解析时，不触发停新或轻量期。
+  jlptExamDate: typeof value.jlptExamDate === "string" ? value.jlptExamDate.trim() : "",
   jlptPlanStartedOn: /^\d{4}-\d{2}-\d{2}$/.test(String(value.jlptPlanStartedOn ?? ""))
     ? String(value.jlptPlanStartedOn)
     : defaultStudyPreferences.jlptPlanStartedOn
@@ -220,8 +218,6 @@ export const getStudyPreferences = (): StudyPreferences => {
   }
 };
 
-const localIsoDate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-
 export const PLAN_QUOTA_KEYS = [
   "dailyGoal", "reviewCap", "grammarDailyGoal", "grammarReviewCap",
   "kanjiDailyGoal", "kanjiReviewCap", "confusionDailyGoal", "confusionReviewCap"
@@ -229,11 +225,11 @@ export const PLAN_QUOTA_KEYS = [
 
 export const saveStudyPreferences = (preferences: StudyPreferences, options: { keepPlanAnchor?: boolean; fromLevelPlanSync?: boolean } = {}) => {
   const normalized = normalizeStudyPreferences(preferences);
-  // 目标或考期变了才重开计划。旧的手填考期缺锚时，保留 21 天巩固期的回退。
+  // 目标或考期变了才重开计划。旧计划缺锚时，保留 21 天巩固期的回退。
   const previous = getStudyPreferences();
-  if (!options.keepPlanAnchor && ((!normalized.jlptPlanStartedOn && !normalized.jlptExamDate)
-    || previous.jlptTarget !== normalized.jlptTarget || previous.planExamKind !== normalized.planExamKind || previous.jlptExamDate !== normalized.jlptExamDate)) {
-    normalized.jlptPlanStartedOn = localIsoDate();
+  if (!options.keepPlanAnchor && (previous.jlptTarget !== normalized.jlptTarget
+    || previous.planExamKind !== normalized.planExamKind || previous.jlptExamDate !== normalized.jlptExamDate)) {
+    normalized.jlptPlanStartedOn = formatExamDate(new Date());
   }
   if (!options.fromLevelPlanSync) {
     let hasPlan = false;
@@ -265,16 +261,23 @@ export const kanaGatePending = () => {
 export const POST_EXAM_LIGHT_DAYS = 7;
 const POST_EXAM_CHOICE_KEY = "post_exam_choice";
 
-/** 只对已设 JLPT 计划的那一场考试生效；自动考期也要有计划锚点。 */
+/** 没有起算日的自动考期只在轻量期结束后换场，不写入一个虚假的起算日。 */
+export const autoJlptPlanExamDate = (now: Date, started: Date | null): Date | null => {
+  try {
+    if (!getState("starting_level", "")) return null;
+  } catch { return null; }
+  return nextExamDate(started ?? new Date(now.getFullYear(), now.getMonth(), now.getDate() - POST_EXAM_LIGHT_DAYS));
+};
+
 const activeJlptCalendar = (now: Date, prefs: StudyPreferences) => {
   if (!prefs.jlptPlanEnabled || prefs.planExamKind !== "jlpt") return null;
   const started = parseExamDate(prefs.jlptPlanStartedOn);
-  const exam = parseExamDate(prefs.jlptExamDate) ?? (started ? defaultExamDate("jlpt", started) : null);
+  const exam = prefs.jlptExamDate
+    ? parseExamDate(prefs.jlptExamDate)
+    : autoJlptPlanExamDate(now, started);
   if (!exam || (started && started > exam)) return null;
-  try {
-    if (!prefs.jlptExamDate && !getState("starting_level", "")) return null;
-  } catch { return null; }
-  return { exam, ...planCalendar(now, exam, started) };
+  const { daysLeft, phase } = planCalendar(now, exam, started);
+  return { exam, daysLeft, phase };
 };
 
 const pausesNew = (phase?: PlanPhase) => phase === "consolidate" || phase === "exam-week" || phase === "exam-day";
@@ -377,29 +380,21 @@ export const postExamReviewCaps = (prefs: StudyPreferences) => {
 
 /** 各阶段只覆盖实际排题额度；平时的额度由用户保存。 */
 export const getEffectiveStudyPreferences = (now = new Date()): StudyPreferences => {
-  const saved = getStudyPreferences();
-  const exam = activeJlptCalendar(now, saved);
-  if (pausesNew(exam?.phase)) return { ...saved, ...NO_NEW };
-  const recovery = recoveryFor(exam, saved.jlptTarget);
-  if (recovery && postExamChoice(recovery.key) !== "usual") return { ...saved, ...NO_NEW, ...postExamReviewCaps(saved) };
+  const prefs = Object.assign({}, getStudyPreferences());
+  const exam = activeJlptCalendar(now, prefs);
+  if (pausesNew(exam?.phase)) return Object.assign(prefs, NO_NEW);
+  const recovery = recoveryFor(exam, prefs.jlptTarget);
+  if (recovery && postExamChoice(recovery.key) !== "usual") return Object.assign(prefs, NO_NEW, postExamReviewCaps(prefs));
   const wordCap = levelAdvanceNewCap("words", now);
   const grammarCap = levelAdvanceNewCap("grammar", now);
-  return {
-    ...saved,
-    dailyGoal: wordCap === null ? saved.dailyGoal : Math.min(saved.dailyGoal, wordCap),
-    grammarDailyGoal: grammarCap === null ? saved.grammarDailyGoal : Math.min(saved.grammarDailyGoal, grammarCap)
-  };
+  if (wordCap !== null) prefs.dailyGoal = Math.min(prefs.dailyGoal, wordCap);
+  if (grammarCap !== null) prefs.grammarDailyGoal = Math.min(prefs.grammarDailyGoal, grammarCap);
+  return prefs;
 };
 
 export const getDailyWordGoal = () => kanaGatePending() ? 0 : getEffectiveStudyPreferences().dailyGoal;
 export const getDailyGrammarGoal = () => getEffectiveStudyPreferences().grammarDailyGoal;
 export const getReviewCapPreference = () => getEffectiveStudyPreferences().reviewCap;
-
-/** 自动考期需要锚点来固定场次；手填考期无需在启动时重开计划。 */
-export const ensureJlptPlanAnchor = () => {
-  const prefs = getStudyPreferences();
-  if (!prefs.jlptPlanStartedOn && !prefs.jlptExamDate) saveStudyPreferences(prefs);
-};
 
 export const getJlptPlanPreferences = () => {
   const prefs = getStudyPreferences();

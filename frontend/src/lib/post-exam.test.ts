@@ -15,7 +15,8 @@ let testDb: Database;
 vi.mock("./database", () => ({ getDatabase: () => testDb }));
 
 import { ensureUserTables } from "./study-core";
-import { setState } from "./database/db-utils";
+import { getState, setState } from "./database/db-utils";
+import { getJlptPlanStatus } from "./jlpt/status";
 import {
   choosePostExamIntensity,
   defaultStudyPreferences,
@@ -79,5 +80,19 @@ describe("JLPT 考后轻量期", () => {
     const nextTarget = { ...examPrefs(), jlptTarget: "N2" as const };
     expect(postExamRecovery(new Date(2026, 11, 7, 9), nextTarget)?.key).toBe("2026-12-06");
     expect(postExamChoice(postExamRecovery(new Date(2026, 11, 7, 9), nextTarget)!.key)).toBe("light");
+  });
+
+  it("自动考期老计划没有起算日，仍完整轻量七天，再切换场次", () => {
+    setState("starting_level", "kana");
+    storage.set("mn-study-preferences", JSON.stringify({ ...examPrefs(), jlptExamDate: "", jlptPlanStartedOn: "" }));
+    const lastLightDay = new Date(2026, 11, 13, 9);
+    const afterLight = new Date(2026, 11, 14, 9);
+    expect(postExamRecovery(lastLightDay)).toEqual({ key: "2026-12-06", target: "N3", daysLeft: 1 });
+    expect(getJlptPlanStatus(lastLightDay)).toMatchObject({ finished: true, examDate: new Date(2026, 11, 6) });
+    expect(getEffectiveStudyPreferences(lastLightDay).dailyGoal).toBe(0);
+    expect(postExamRecovery(afterLight)).toBeNull();
+    expect(getJlptPlanStatus(afterLight)).toMatchObject({ finished: false, examDate: new Date(2027, 6, 4) });
+    expect(getEffectiveStudyPreferences(afterLight).dailyGoal).toBe(24);
+    expect(getState("jlpt_plan_started_on", "")).toBe("");
   });
 });

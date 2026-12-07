@@ -73,8 +73,10 @@ import {
   createStage1Tasks,
   encoreRemainingCount,
   ensureStage1Tasks,
+  INSERT_STAGE1_TASK,
   pickStage1Next,
   stage1NewTaskCount,
+  stage1NextOrderIndex,
   stage1ProgressCounts
 } from "./word-api/stage1";
 import {
@@ -500,15 +502,11 @@ export function startEncore(customSize?: number): WordSessionResponse {
   if (!rows.length) return getWordSession();
 
   const db = getDatabase();
-  const startIndex = firstValue<number>(
-    "SELECT COALESCE(MAX(order_index), 0) + 1 FROM stage1_tasks WHERE reviewed_on = ?",
-    [day], 1
-  );
+  const startIndex = stage1NextOrderIndex(day);
   // 平时的加餐不占日常新词名额；停新后只清这类任务中还没开始的卡。
   rows.forEach((row, index) => {
     const type = index < reviewRows.length ? "review" : "encore_new";
-    db.run(`INSERT OR IGNORE INTO stage1_tasks (reviewed_on, word_id, task_type, order_index)
-      VALUES (?, ?, ?, ?)`, [day, Number(row.word_id), type, startIndex + index]);
+    db.run(INSERT_STAGE1_TASK, [day, Number(row.word_id), type, startIndex + index]);
   });
   recordEncore(day, rows.length);
 
@@ -553,14 +551,7 @@ export function addWordToTodayEncore(wordId: number): boolean {
   if (alreadyQueued) return false;
   const db = getDatabase();
   db.run("INSERT OR IGNORE INTO dictionary_discovered_words (word_id) VALUES (?)", [id]);
-  db.run(`
-    INSERT OR IGNORE INTO stage1_tasks (reviewed_on, word_id, task_type, order_index)
-    VALUES (?, ?, 'encore_new', ?)
-  `, [
-    day,
-    id,
-    firstValue<number>("SELECT COALESCE(MAX(order_index), 0) + 1 FROM stage1_tasks WHERE reviewed_on = ?", [day], 1)
-  ]);
+  db.run(INSERT_STAGE1_TASK, [day, id, "encore_new", stage1NextOrderIndex(day)]);
   setPhase("stage1");
   persistSoon();
   notifyProgressUpdated();
@@ -644,11 +635,7 @@ export function addWordsToQueue(wordIds: number[]): {
     return true;
   };
 
-  let orderIndex = firstValue<number>(
-    "SELECT COALESCE(MAX(order_index), 0) + 1 FROM stage1_tasks WHERE reviewed_on = ?",
-    [day],
-    1
-  );
+  let orderIndex = stage1NextOrderIndex(day);
   let queuedToday = 0;
 
   fresh.forEach((id) => {
@@ -667,10 +654,7 @@ export function addWordsToQueue(wordIds: number[]): {
     }
     if (queuedToday >= quota) return;
     if (stage1NewTaskCount(day) >= quota && !freeOneNewSlot()) return;
-    db.run(`
-      INSERT OR IGNORE INTO stage1_tasks (reviewed_on, word_id, task_type, order_index)
-      VALUES (?, ?, 'new', ?)
-    `, [day, id, orderIndex]);
+    db.run(INSERT_STAGE1_TASK, [day, id, "new", orderIndex]);
     orderIndex += 1;
     queuedToday += 1;
   });

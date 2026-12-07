@@ -71,14 +71,13 @@ export const getLevelPlanSettings = (): LevelPlanSettings | null => {
   if (!STARTING_LEVELS.has(startingLevel) || !familiarity) return null;
   const targetRaw = getState(SETTINGS_KEYS.target, "");
   const target = JLPT_TARGETS.includes(targetRaw as JlptTarget) ? targetRaw as JlptTarget : getStudyPreferences().jlptTarget;
-  const examDate = getState(SETTINGS_KEYS.examDate, "");
   return {
     startingLevel,
     familiarity,
     target,
     examKind: isExamKind(getState(SETTINGS_KEYS.examKind, "jlpt")) ? getState(SETTINGS_KEYS.examKind, "jlpt") as ExamKind : "jlpt",
-    examDate,
-    startedOn: getState(SETTINGS_KEYS.startedOn, "") || (examDate ? "" : localDate())
+    examDate: getState(SETTINGS_KEYS.examDate, ""),
+    startedOn: getState(SETTINGS_KEYS.startedOn, "")
   };
 };
 

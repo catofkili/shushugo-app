@@ -13,7 +13,7 @@ import { ensureSeedData } from './lib/study-core';
 import { applyYuzuEquipment } from './lib/yuzu';
 import { syncAppIcon } from './lib/app-icon';
 import { initWebViewOptimizer } from './lib/webview-optimizer';
-import { applyMotionLevel, applyTheme, ensureJlptPlanAnchor, getStudyPreferences } from './lib/studyPreferences';
+import { applyMotionLevel, applyTheme, getStudyPreferences } from './lib/studyPreferences';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { autoSyncReminderNotifications, autoSyncWeeklyReportNotification, loadReminderSettings, registerNotificationActionListener, syncWeeklyReportNotification } from './lib/notifications';
 import { syncJlptPlanReminders } from './lib/jlpt/reminders';
@@ -144,7 +144,6 @@ async function bootWithDatabase() {
     hydrateLevelPlanPreferences();
     applyYuzuEquipment();
     void syncAppIcon();
-    ensureJlptPlanAnchor();
     registerPersistenceLifecycle();
     registerCloudAutoSyncLifecycle();
     console.log('✅ Database ready');

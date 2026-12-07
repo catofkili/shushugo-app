@@ -13,7 +13,7 @@ import { getEntitlements } from "./entitlements";
 import { levelsInScope, JLPT_TARGETS, type JlptTarget } from "./jlpt/plan";
 import { firstValue, rowsFor, studyDayEnd } from "./study-core";
 import { kanjiCharPool, kanjiCharPriorCount } from "./kanji-char-cards";
-import { confusionCardPool, confusionPriorCount } from "./confusion-cards";
+import { CONFUSION_NOT_MASTERED_SQL, confusionCardPool, confusionPriorCount } from "./confusion-cards";
 import { autoPlanReviewCap, dailyReviewCap, planReviewLimit, type PlanReviewKind } from "./review-budget";
 import { plannedDueCount, WORD_FSRS } from "./fsrs-store";
 import { priorIdsForEntity } from "./prior-pacing";
@@ -315,7 +315,7 @@ export const examPreset = (target: JlptTarget) => {
     [targetRank], 0
   );
   const confusionUnseen = expected?.content.confusion ?? firstValue<number>(
-    "SELECT COUNT(*) FROM confusion_progress WHERE known_forever = 0 AND seen_count = 0 AND level_rank <= ? AND group_key NOT IN (SELECT group_key FROM confusion_mastered)",
+    `SELECT COUNT(*) FROM confusion_progress WHERE known_forever = 0 AND seen_count = 0 AND level_rank <= ? AND ${CONFUSION_NOT_MASTERED_SQL}`,
     [targetRank], 0
   );
   const confusion = confusionCardPool(targetRank);

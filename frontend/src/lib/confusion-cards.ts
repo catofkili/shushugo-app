@@ -12,6 +12,7 @@
 import type { WordAnswer } from "../types/vocabulary";
 import { getDatabase } from "./database";
 import { currentPlanLevelRanks } from "./plan-level-order";
+import { preExamNewPaused } from "./studyPreferences";
 import { firstValue, rowsFor, today } from "./study-core";
 import { ensureFsrsColumns, type FsrsEntity } from "./fsrs-store";
 import { createCardLog, type StepMode } from "./card-log";
@@ -34,13 +35,13 @@ const eligibleGroupSql = (): string => {
   const keys = confusionGroups().filter(matchable).map((group) => group.key);
   return `group_key IN (${keys.map(sqlValue).join(",") || "NULL"})`;
 };
-const NOT_MASTERED = "group_key NOT IN (SELECT group_key FROM confusion_mastered)";
+export const CONFUSION_NOT_MASTERED_SQL = "group_key NOT IN (SELECT group_key FROM confusion_mastered)";
 
 const log = createCardLog({
   entity: CONFUSION_FSRS,
   reviewsTable: "confusion_reviews",
   tasksTable: "confusion_tasks",
-  extraExclude: () => `${eligibleGroupSql()} AND ${NOT_MASTERED}`
+  extraExclude: () => `${eligibleGroupSql()} AND ${CONFUSION_NOT_MASTERED_SQL}`
 });
 
 /** 已掌握或不可出题的组不能因诊断另算一份而重新进池。 */
@@ -222,7 +223,7 @@ export const createConfusionTasks = (quota: { fresh: number; review: number }, t
       .map((group) => ({ key: group.key, rank: unseen.get(group.key) ?? 0, learned: group.members.filter((member) => learned.has(member.id)).length, size: group.members.length }))
       .sort((a, b) => a.rank - b.rank || b.learned - a.learned || a.size - b.size || a.key.localeCompare(b.key))
       .map((item) => item.key);
-  }, day);
+  }, day, preExamNewPaused());
 };
 
 export const pickConfusionNext = (day = today(), excluded = new Set<string>()) => {

@@ -37,6 +37,7 @@ import { allKanjiReadingQuestionChars } from "./kanji-reading-usage";
 import { confusionCardPool, confusionCardProgress, createConfusionTasks, materializeConfusionCards, pickConfusionNext, recordConfusionReview, undoLastConfusionReview } from "./confusion-cards";
 import { mixedCardCounts } from "./mixed-cards";
 import { dailyPlanView, saveDailyPlan } from "./daily-plan";
+import { formatExamDate } from "./jlpt/exam-dates";
 import { getJlptPlanStatus } from "./jlpt/status";
 import { recordReviewEvent } from "./reviews";
 import { createKanjiUnitTasks, materializeKanjiUnitIndex, pickKanjiUnitNext } from "./kanji-unit-scheduler";
@@ -323,6 +324,8 @@ it("例句词典加餐不能把尚未放行的先验插进今日任务", () => {
 });
 
 it("圆环写回 cap 减掉显示时加上的验证名额，备考积压不包含未验证先验", () => {
+  // 本例测备考中的复习量，考试日的最低量会按计划规则清零。
+  saveStudyPreferences({ ...getStudyPreferences(), jlptExamDate: formatExamDate(new Date(Date.now() + 30 * 86_400_000)) });
   seed("words", keysFor("words", PRIOR_QUOTA_INITIAL + 4));
   seed("grammar", keysFor("grammar", PRIOR_QUOTA_INITIAL + 4));
   const view = dailyPlanView();

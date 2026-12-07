@@ -2,15 +2,15 @@
   "maxBytes": 1900000,
   "packages": {
     "main": {
-      "bytes": 1900502,
-      "passes": false
+      "bytes": 1899613,
+      "passes": true
     },
     "study": {
-      "bytes": 1619357,
+      "bytes": 1619608,
       "passes": true
     },
     "account": {
-      "bytes": 334042,
+      "bytes": 334293,
       "passes": true
     },
     "content-pages": {
@@ -42,7 +42,7 @@
       "passes": true
     },
     "lazy": {
-      "bytes": 1165895,
+      "bytes": 1166146,
       "passes": true
     },
     "jlpt-bank": {
@@ -139,7 +139,7 @@
     },
     {
       "source": "frontend/src/lib/daily-plan.ts",
-      "bytes": 25813,
+      "bytes": 25817,
       "packages": [
         "account",
         "lazy",
@@ -375,7 +375,7 @@
     },
     {
       "source": "frontend/src/lib/jlpt/status.ts",
-      "bytes": 8738,
+      "bytes": 8945,
       "packages": [
         "account",
         "lazy",
@@ -457,6 +457,15 @@
       ]
     },
     {
+      "source": "frontend/src/lib/plan/exam-load.ts",
+      "bytes": 5429,
+      "packages": [
+        "account",
+        "lazy",
+        "study"
+      ]
+    },
+    {
       "source": "frontend/src/components/ShareImageSheet.weapp.tsx",
       "bytes": 5301,
       "packages": [
@@ -490,15 +499,6 @@
       "packages": [
         "content-pages",
         "grammar-pages",
-        "lazy",
-        "study"
-      ]
-    },
-    {
-      "source": "frontend/src/lib/plan/exam-load.ts",
-      "bytes": 4955,
-      "packages": [
-        "account",
         "lazy",
         "study"
       ]
@@ -588,6 +588,15 @@
       ]
     },
     {
+      "source": "frontend/src/lib/plan/load-model.ts",
+      "bytes": 3159,
+      "packages": [
+        "account",
+        "lazy",
+        "study"
+      ]
+    },
+    {
       "source": "frontend/src/components/ZooConfetti.tsx",
       "bytes": 2899,
       "packages": [
@@ -657,15 +666,6 @@
       "packages": [
         "content-pages",
         "grammar-pages",
-        "lazy",
-        "study"
-      ]
-    },
-    {
-      "source": "frontend/src/lib/plan/load-model.ts",
-      "bytes": 2645,
-      "packages": [
-        "account",
         "lazy",
         "study"
       ]
@@ -984,7 +984,7 @@
     },
     {
       "source": "frontend/src/lib/daily-plan.ts",
-      "bytes": 25813,
+      "bytes": 25817,
       "packages": [
         "account",
         "lazy",
@@ -1087,7 +1087,7 @@
     },
     {
       "source": "frontend/src/lib/jlpt/status.ts",
-      "bytes": 8738,
+      "bytes": 8945,
       "packages": [
         "account",
         "lazy",
@@ -1140,6 +1140,16 @@
       "reason": "Question groups and results are derived from the shared database on demand; there is no module-level user-data cache."
     },
     {
+      "source": "frontend/src/lib/plan/exam-load.ts",
+      "bytes": 5429,
+      "packages": [
+        "account",
+        "lazy",
+        "study"
+      ],
+      "reason": "The plan page and preset read the shared database and preferences for each forecast. The module retains no user data or scheduler state."
+    },
+    {
       "source": "frontend/src/lib/grammarProgressPreferences.ts",
       "bytes": 5120,
       "packages": [
@@ -1159,16 +1169,6 @@
         "study"
       ],
       "reason": "Reading normalization and audio hashes are pure functions with no user state."
-    },
-    {
-      "source": "frontend/src/lib/plan/exam-load.ts",
-      "bytes": 4955,
-      "packages": [
-        "account",
-        "lazy",
-        "study"
-      ],
-      "reason": "The plan page and preset read the shared database and preferences for each forecast. The module retains no user data or scheduler state."
     },
     {
       "source": "frontend/src/lib/team-rules.ts",
@@ -1213,6 +1213,16 @@
       "reason": "Timer state is passed immutably between calls and belongs to the mounted page, not a module singleton."
     },
     {
+      "source": "frontend/src/lib/plan/load-model.ts",
+      "bytes": 3159,
+      "packages": [
+        "account",
+        "lazy",
+        "study"
+      ],
+      "reason": "Plan load estimates are pure calculations over supplied quotas and fixed age coefficients, with no module-local user state."
+    },
+    {
       "source": "frontend/src/lib/grammar-key-points.ts",
       "bytes": 2865,
       "packages": [
@@ -1252,16 +1262,6 @@
         "study"
       ],
       "reason": "Memoized values are deterministic lookups over bundled title-furigana content, not user data."
-    },
-    {
-      "source": "frontend/src/lib/plan/load-model.ts",
-      "bytes": 2645,
-      "packages": [
-        "account",
-        "lazy",
-        "study"
-      ],
-      "reason": "Plan load estimates are pure calculations over supplied quotas and fixed age coefficients, with no module-local user state."
     },
     {
       "source": "frontend/src/lib/user-agreement-content.ts",
@@ -1380,18 +1380,18 @@
     "frontend/src/lib/share-image.weapp.ts": "Share and save operations use the image passed to each call and retain no mutable user state.",
     "frontend/src/lib/audio-pack-format.ts": "SAP1 encoding/catalog validation are pure functions; there is no module-level cache.",
     "frontend/src/lib/distinction-quiz.ts": "Question groups and results are derived from the shared database on demand; there is no module-level user-data cache.",
+    "frontend/src/lib/plan/exam-load.ts": "The plan page and preset read the shared database and preferences for each forecast. The module retains no user data or scheduler state.",
     "frontend/src/lib/grammarProgressPreferences.ts": "The WeakSet records only an idempotent legacy-migration marker per DB object; position values remain in the shared database.",
     "frontend/src/lib/speech-audio.ts": "Reading normalization and audio hashes are pure functions with no user state.",
-    "frontend/src/lib/plan/exam-load.ts": "The plan page and preset read the shared database and preferences for each forecast. The module retains no user data or scheduler state.",
     "frontend/src/lib/team-rules.ts": "Team periods, check-in eligibility, and duel scores are pure calculations over supplied values; the module keeps no mutable state.",
     "frontend/src/lib/plan/content-matrix.ts": "Setup previews and plan routes share deterministic matrices over bundled content counts; user input and preview results are passed to each call and never cached.",
     "frontend/src/lib/useStudyTimer.ts": "Timer state and intervals belong to each mounted React hook instance; no shared module state is retained.",
     "frontend/src/lib/study-clock.ts": "Timer state is passed immutably between calls and belongs to the mounted page, not a module singleton.",
+    "frontend/src/lib/plan/load-model.ts": "Plan load estimates are pure calculations over supplied quotas and fixed age coefficients, with no module-local user state.",
     "frontend/src/lib/grammar-key-points.ts": "The module reads bundled grammar key-point content and retains no mutable user state.",
     "frontend/src/lib/page-share.weapp.ts": "Share cards are stored on the native page instance, not in module state, so the main-package and lazy copies see the same card.",
     "frontend/src/lib/grammar-form-target.ts": "Grammar form matching is a pure calculation over the supplied grammar point.",
     "frontend/src/lib/grammar-title-furigana.ts": "Memoized values are deterministic lookups over bundled title-furigana content, not user data.",
-    "frontend/src/lib/plan/load-model.ts": "Plan load estimates are pure calculations over supplied quotas and fixed age coefficients, with no module-local user state.",
     "frontend/src/lib/user-agreement-content.ts": "The lazy auth dialog and account legal pages read immutable agreement text; consent records and version constants are not cached in this content module.",
     "frontend/src/lib/study-totals.ts": "Study totals are queried from the shared database on demand; query results are not cached.",
     "frontend/src/lib/grammar-numbering.ts": "Ordinal maps are derived only from bundled grammar records and are safe package-local content caches.",
@@ -1856,7 +1856,7 @@
   "mainTopModules": [
     {
       "source": "frontend/src/lib/word-api.ts",
-      "bytes": 144390
+      "bytes": 143903
     },
     {
       "source": "frontend/src/app.css",
@@ -1895,5 +1895,5 @@
       "bytes": 77298
     }
   ],
-  "passes": false
+  "passes": true
 }

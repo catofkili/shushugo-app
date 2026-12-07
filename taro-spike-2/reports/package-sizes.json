@@ -2,17 +2,17 @@
   "limitBytes": 2097152,
   "packages": {
     "main": {
-      "bytes": 1900502,
+      "bytes": 1899613,
       "mib": 1.812,
       "passes": true
     },
     "study": {
-      "bytes": 1619357,
-      "mib": 1.544,
+      "bytes": 1619608,
+      "mib": 1.545,
       "passes": true
     },
     "account": {
-      "bytes": 334042,
+      "bytes": 334293,
       "mib": 0.319,
       "passes": true
     },
@@ -52,7 +52,7 @@
       "passes": true
     },
     "lazy": {
-      "bytes": 1165895,
+      "bytes": 1166146,
       "mib": 1.112,
       "passes": true
     },
@@ -67,17 +67,17 @@
       "passes": true
     }
   },
-  "totalBytes": 11565922,
+  "totalBytes": 11565786,
   "files": [
     {
       "path": "lazy/tabs.js",
       "package": "lazy",
-      "bytes": 912625
+      "bytes": 912876
     },
     {
       "path": "common.js",
       "package": "main",
-      "bytes": 807645
+      "bytes": 806756
     },
     {
       "path": "grammar-foundation/grammar.js",
@@ -692,12 +692,12 @@
     {
       "path": "account/sub-common/a365f45840b2d0215b8c6d99a9257154.js",
       "package": "account",
-      "bytes": 9111
+      "bytes": 9089
     },
     {
       "path": "study/sub-common/a365f45840b2d0215b8c6d99a9257154.js",
       "package": "study",
-      "bytes": 9111
+      "bytes": 9089
     },
     {
       "path": "study/distinction-quiz/index.js",
@@ -1085,6 +1085,16 @@
       "bytes": 5338
     },
     {
+      "path": "account/sub-common/1038550394fc3f7e4f658319cf3cccb5.js",
+      "package": "account",
+      "bytes": 5325
+    },
+    {
+      "path": "study/sub-common/1038550394fc3f7e4f658319cf3cccb5.js",
+      "package": "study",
+      "bytes": 5325
+    },
+    {
       "path": "study/kana-audio/ya.aac",
       "package": "study",
       "bytes": 5315
@@ -1153,16 +1163,6 @@
       "path": "study/kana-audio/ma.aac",
       "package": "study",
       "bytes": 5237
-    },
-    {
-      "path": "account/sub-common/1038550394fc3f7e4f658319cf3cccb5.js",
-      "package": "account",
-      "bytes": 5231
-    },
-    {
-      "path": "study/sub-common/1038550394fc3f7e4f658319cf3cccb5.js",
-      "package": "study",
-      "bytes": 5231
     },
     {
       "path": "study/kana-audio/fu.aac",
@@ -1750,6 +1750,16 @@
       "bytes": 2309
     },
     {
+      "path": "account/sub-common/f8405152a5fab2ea16cf9086114580b3.js",
+      "package": "account",
+      "bytes": 2300
+    },
+    {
+      "path": "study/sub-common/f8405152a5fab2ea16cf9086114580b3.js",
+      "package": "study",
+      "bytes": 2300
+    },
+    {
       "path": "account/sub-common/37b3dc4d7448f332c5f78a68866b3b41.js",
       "package": "account",
       "bytes": 2298
@@ -1783,16 +1793,6 @@
       "path": "assets/tabs/grammar.png",
       "package": "main",
       "bytes": 2197
-    },
-    {
-      "path": "account/sub-common/f8405152a5fab2ea16cf9086114580b3.js",
-      "package": "account",
-      "bytes": 2187
-    },
-    {
-      "path": "study/sub-common/f8405152a5fab2ea16cf9086114580b3.js",
-      "package": "study",
-      "bytes": 2187
     },
     {
       "path": "lazy/duplicate-merge.js",
@@ -1955,6 +1955,16 @@
       "bytes": 1209
     },
     {
+      "path": "account/sub-common/0e3ac31b8f42ab2aeeb0890aa40fbe65.js",
+      "package": "account",
+      "bytes": 1173
+    },
+    {
+      "path": "study/sub-common/0e3ac31b8f42ab2aeeb0890aa40fbe65.js",
+      "package": "study",
+      "bytes": 1173
+    },
+    {
       "path": "lazy/integrity-report.js",
       "package": "lazy",
       "bytes": 1118
@@ -1968,16 +1978,6 @@
       "path": "grammar-pages/sub-common/ffbb56d87997246f096b57214be29c80.js",
       "package": "grammar-pages",
       "bytes": 1108
-    },
-    {
-      "path": "account/sub-common/0e3ac31b8f42ab2aeeb0890aa40fbe65.js",
-      "package": "account",
-      "bytes": 1107
-    },
-    {
-      "path": "study/sub-common/0e3ac31b8f42ab2aeeb0890aa40fbe65.js",
-      "package": "study",
-      "bytes": 1107
     },
     {
       "path": "account/sub-common/a28803d35164229a2d1f6ed3b10acdc2.js",

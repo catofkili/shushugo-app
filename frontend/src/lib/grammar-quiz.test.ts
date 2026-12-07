@@ -294,7 +294,7 @@ describe("语法考题（和单词同一套 FSRS）", () => {
   });
 
   it.each([new Date(2026, 10, 19, 2), new Date(2026, 11, 4, 2), new Date(2026, 11, 6, 2)])(
-    "JLPT 停新期间 %s 不出新语法，也不追加加餐额度", (now) => {
+    "JLPT 停新期间 %s 语法加餐和再学都不发新卡", (now) => {
       vi.useFakeTimers({ toFake: ["Date"] });
       try {
         vi.setSystemTime(now);

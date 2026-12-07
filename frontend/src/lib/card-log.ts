@@ -8,7 +8,7 @@
 import type { WordAnswer } from "../types/vocabulary";
 import { getDatabase } from "./database";
 import type { SqlValue } from "./database/db-utils";
-import { firstValue, rowsFor, studyDayEnd, today } from "./study-core";
+import { firstRow, firstValue, rowsFor, studyDayEnd, today } from "./study-core";
 import { ensureFsrsColumns, recordFsrsReview, writeFsrsState, type FsrsEntity } from "./fsrs-store";
 import { STUBBORN_DAILY_MISTAKES, type FsrsState } from "./fsrs-scheduler";
 import { FSRS_PARAMS_VERSION } from "./reviews";
@@ -157,21 +157,22 @@ export const createCardLog = (config: CardLogConfig) => {
 
   /**
    * 当天清单：到期的（复习额度内，装不下随机抽）+ 调用方给的新学序列（额度内）。
-   * 同一天重复调用不重排。
+   * 同一天重复调用不重排。只有调用方明确停新时，才清掉尚未见过的旧任务。
    */
-  const createTasks = (quota: { fresh: number; review: number }, freshCandidates: () => string[], day = today()) => {
+  const createTasks = (quota: { fresh: number; review: number }, freshCandidates: () => string[], day = today(), pauseNew?: boolean) => {
     ensure();
     const db = getDatabase();
     if (firstValue<number>(`SELECT COUNT(*) FROM ${tasksTable} WHERE reviewed_on = ?`, [day], 0) > 0) {
       // 备考阶段按自然日切换，凌晨四点前仍可能拿到前一天排过的新卡。
-      if (quota.fresh === 0) db.run(`DELETE FROM ${tasksTable} WHERE reviewed_on = ? AND ${id} IN (
+      if (pauseNew) db.run(`DELETE FROM ${tasksTable} WHERE reviewed_on = ? AND ${id} IN (
         SELECT ${id} FROM ${memory} WHERE seen_count = 0
       )`, [day]);
       reconcilePriorTasks(pacingEntity(), tasksTable, day, config.dayEnd?.(day) ?? studyDayEnd());
-      const count = (cond: string) => firstValue<number>(
-        `SELECT COUNT(*) FROM ${tasksTable} t JOIN ${memory} m ON m.${id} = t.${id} WHERE t.reviewed_on = ? AND ${cond}`, [day], 0
-      );
-      return { review: count("m.seen_count > 0"), fresh: count("m.seen_count = 0") };
+      const counts = firstRow(`
+        SELECT SUM(m.seen_count > 0) AS review, SUM(m.seen_count = 0) AS fresh
+        FROM ${tasksTable} t JOIN ${memory} m ON m.${id} = t.${id} WHERE t.reviewed_on = ?
+      `, [day]);
+      return { review: Number(counts?.review ?? 0), fresh: Number(counts?.fresh ?? 0) };
     }
     const dayEnd = (config.dayEnd?.(day) ?? studyDayEnd()).toISOString();
     const due = rowsFor(`
@@ -181,7 +182,7 @@ export const createCardLog = (config: CardLogConfig) => {
       ORDER BY RANDOM() LIMIT ?
     `, [dayEnd, Math.max(0, quota.review)]).map((row) => String(row[id]));
     const priors = priorIdsForEntity(pacingEntity(), new Date(dayEnd), day);
-    const fresh = freshCandidates().slice(0, Math.max(0, quota.fresh));
+    const fresh = pauseNew || quota.fresh <= 0 ? [] : freshCandidates().slice(0, quota.fresh);
     db.run("BEGIN");
     try {
       [...due, ...priors, ...fresh].forEach((key, index) => {

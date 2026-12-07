@@ -21,7 +21,7 @@ vi.mock("./database", () => ({
 }));
 
 import { applyExamPreset, arrangedPlan, dailyPlanView, examPreset, hasPendingPlanTotal, learnedLevel, previewCurrentLevelPlan, saveDailyPlan, segmentLength, stampPlanCaps, PLAN_KINDS } from "./daily-plan";
-import { ensureJlptPlanAnchor, getStudyPreferences } from "./studyPreferences";
+import { getStudyPreferences, saveStudyPreferences } from "./studyPreferences";
 import { hydrateLevelPlanPreferences } from "./level-plan";
 import { loadKanjiCharData, materializeKanjiChars } from "./kanji-char-cards";
 import { materializeConfusionCards } from "./confusion-cards";
@@ -66,26 +66,33 @@ describe("每日学习量：视图 / 写回 / 备考一键", () => {
     expect(segmentLength(0)).toBe(0);
   });
 
-  it("距考试 15 天只改复习，老计划保持空锚点和停新", () => {
+  it.each([
+    { kind: "手填考期", examDate: "2026-12-06" },
+    { kind: "自动考期", examDate: "" }
+  ])("$kind 距考试 15 天只改复习，老计划保持空锚点和停新", ({ examDate }) => {
     const before = store.get("mn-study-preferences");
     dailyPlanView(); // 先完成可能需要事务的首次开库回填。
     vi.useFakeTimers({ toFake: ["Date"] });
     testDb.run("SAVEPOINT old_exam_plan");
     try {
       vi.setSystemTime(new Date(2026, 10, 21, 12));
-      store.set("mn-study-preferences", JSON.stringify({ jlptExamDate: "2026-12-06", dailyGoal: 30 }));
+      store.set("mn-study-preferences", JSON.stringify({ jlptExamDate: examDate, dailyGoal: 30 }));
       testDb.run(`INSERT OR REPLACE INTO app_state (key,value) VALUES
-        ('starting_level','kana'), ('type_familiarity','{}'), ('jlpt_plan_exam_date','2026-12-06')`);
+        ('starting_level','kana'), ('type_familiarity','{}'), ('jlpt_plan_exam_date',?)`, [examDate]);
+      testDb.run("DELETE FROM app_state WHERE key='jlpt_plan_started_on'");
       const shown = dailyPlanView();
       const plan = Object.fromEntries(shown.segments.map(({ kind, fresh, review }) => [kind, { fresh, review }])) as ReturnType<typeof arrangedPlan>;
       saveDailyPlan({ ...plan, words: { ...plan.words, review: 12 } }, false, shown);
       expect(getStudyPreferences()).toMatchObject({ jlptPlanStartedOn: "", dailyGoal: 30, reviewCap: 12 });
+      expect(testDb.exec("SELECT value FROM app_state WHERE key='jlpt_plan_started_on'")).toEqual([]);
       expect(dailyPlanView().freshPaused).toBe(true);
 
       hydrateLevelPlanPreferences();
-      ensureJlptPlanAnchor();
       expect(getStudyPreferences().jlptPlanStartedOn).toBe("");
       expect(dailyPlanView().freshPaused).toBe(true);
+
+      saveStudyPreferences({ ...getStudyPreferences(), jlptTarget: "N2" });
+      expect(getStudyPreferences().jlptPlanStartedOn).toBe("2026-11-21");
     } finally {
       testDb.run("ROLLBACK TO old_exam_plan");
       testDb.run("RELEASE old_exam_plan");

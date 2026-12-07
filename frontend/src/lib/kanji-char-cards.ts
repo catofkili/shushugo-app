@@ -14,6 +14,7 @@
 import type { WordAnswer } from "../types/vocabulary";
 import { getDatabase } from "./database";
 import { currentPlanLevelRanks } from "./plan-level-order";
+import { preExamNewPaused } from "./studyPreferences";
 import { firstValue, rowsFor, today } from "./study-core";
 import { ensureFsrsColumns, type FsrsEntity } from "./fsrs-store";
 import { FSRS_PARAMS_VERSION } from "./reviews";
@@ -223,7 +224,7 @@ export const createKanjiCharTasks = (quota: { fresh: number; review: number }, t
       .map((row) => ({ char: String(row.char), rank: ranks[Number(row.level_rank)] ?? 0 }))
       .sort((a, b) => a.rank - b.rank || (occurrence.get(b.char) ?? 0) - (occurrence.get(a.char) ?? 0) || a.char.localeCompare(b.char))
       .map((item) => item.char);
-  }, day);
+  }, day, preExamNewPaused());
 };
 
 export const pickKanjiCharNext = (day = today(), excluded = new Set<string>()) => {

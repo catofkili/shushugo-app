@@ -26,14 +26,16 @@ vi.mock("../data/confusion_distinction_reviews", async () => {
 
 import { ensureJlptCollocationContent, ensureUserTables, today } from "./study-core";
 import { ensureSyncSchema } from "./sync/schema";
-import { kanjiCharDataLoaded, loadKanjiCharData } from "./kanji-char-cards";
-import { loadMixedCardData, mixedCardCounts, mixedCardDataLoaded, refreshMixedCardTasks } from "./mixed-cards";
+import { createKanjiCharTasks, kanjiCharDataLoaded, loadKanjiCharData } from "./kanji-char-cards";
+import { createConfusionTasks } from "./confusion-cards";
+import { getConfusionCardSession, getKanjiCardSession, loadMixedCardData, mixedCardCounts, mixedCardDataLoaded, refreshMixedCardTasks, submitConfusionCardAnswer, submitKanjiCardAnswer } from "./mixed-cards";
 import { answerLevelAdvance } from "./level-advance";
 
 beforeAll(async () => { SQL = await initSqlJs(); });
 beforeEach(async () => {
   prefs.clear();
   stores.distinctionReviews = null;
+  delete require.cache[require.resolve("../../../wechat-miniprogram/src/shared/content.js")];
   db = new SQL.Database(readFileSync(new URL("../../public/nihongo.db", import.meta.url)));
   ensureUserTables();
   ensureSyncSchema();
@@ -61,4 +63,31 @@ it("mixed 自身的 loader 装齐辨析资格后才放行，重排不依赖先�
   expect(stores.distinctionReviews).not.toBeNull();
   expect(() => refreshMixedCardTasks(db)).not.toThrow();
   expect(mixedCardCounts(db).confusionRemaining).toBeGreaterThan(0);
+});
+
+it("汉字和辨析的零配额重取保留队列，零点进入巩固期才清未见任务", async () => {
+  await loadMixedCardData();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date(2026, 10, 18, 23));
+    prefs.set("mn-study-preferences", JSON.stringify({ jlptExamDate: "2026-12-06", jlptPlanStartedOn: "2026-09-26" }));
+    const day = today();
+    const { kanjiRemaining, confusionRemaining } = mixedCardCounts(db);
+    expect(kanjiRemaining).toBeGreaterThan(1);
+    expect(confusionRemaining).toBeGreaterThan(1);
+    const kanji = getKanjiCardSession(db).card!.char;
+    const confusion = getConfusionCardSession(db).card!.groupKey;
+    submitKanjiCardAnswer(kanji, "forgot");
+    submitConfusionCardAnswer(confusion, "forgot");
+    expect(createKanjiCharTasks({ fresh: 0, review: 0 }, 2, day)).toEqual({ fresh: kanjiRemaining - 1, review: 1 });
+    expect(createConfusionTasks({ fresh: 0, review: 0 }, 2, day)).toEqual({ fresh: confusionRemaining - 1, review: 1 });
+
+    vi.setSystemTime(new Date(2026, 10, 19, 2));
+    expect(today()).toBe(day);
+    expect(mixedCardCounts(db)).toEqual({ kanjiDone: 0, kanjiRemaining: 1, confusionDone: 0, confusionRemaining: 1 });
+    expect(getKanjiCardSession(db).card?.char).toBe(kanji);
+    expect(getConfusionCardSession(db).card?.groupKey).toBe(confusion);
+  } finally {
+    vi.useRealTimers();
+  }
 });

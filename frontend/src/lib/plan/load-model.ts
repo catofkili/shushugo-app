@@ -25,11 +25,14 @@ export function predictLoad(input: {
   const weeks = Math.max(1, Math.min(12, input.weeks ?? 8));
   const intakeStart = Math.max(0, input.intakeStartDay ?? 0);
   const intakeEnd = intakeStart + Math.max(0, input.intakeDaysLeft ?? weeks * 7);
+  let existingPeak = 0;
   const perWeek = Array.from({ length: weeks }, (_, weekIndex) => {
     let seconds = 0;
+    let existingSeconds = 0;
     let answers = 0;
     for (const kind of Object.keys(SECONDS) as LoadKind[]) {
       let dailyAnswers = Number(input.existingDuePerWeek?.[weekIndex]?.[kind] ?? 0) / 7;
+      existingSeconds += dailyAnswers * SECONDS[kind];
       for (let cohort = Math.floor(intakeStart / 7); cohort <= weekIndex && cohort * 7 < intakeEnd; cohort += 1) {
         const age = weekIndex - cohort;
         const days = Math.min((cohort + 1) * 7, intakeEnd) - Math.max(cohort * 7, intakeStart);
@@ -38,9 +41,12 @@ export function predictLoad(input: {
       answers += dailyAnswers;
       seconds += dailyAnswers * SECONDS[kind];
     }
+    existingPeak = Math.max(existingPeak, Math.round(existingSeconds / 60));
     return { week: weekIndex + 1, minutes: Math.round(seconds / 60), answers: Math.round(answers) };
   });
   const peak = perWeek.reduce((best, item) => item.minutes > best.minutes ? item : best, perWeek[0]);
   const steadyMinutes = perWeek[Math.min(3, perWeek.length - 1)].minutes;
-  return { perWeek, peakWeek: peak.week, steadyMinutes, tier: tierOf(steadyMinutes) };
+  // 新内容的头几周按设计就密（ANSWERS_BY_AGE_WEEK），所以档位看第 4 周；但已有的到期 / 积压是真要做的量，
+  // 它最重的那周也要算进档位。否则 2026-12-01 作者库：头两周每天约 50 分钟，第 4 周只剩 4 分钟，标题仍写「轻松」。
+  return { perWeek, peakWeek: peak.week, steadyMinutes, tier: tierOf(Math.max(steadyMinutes, existingPeak)) };
 }

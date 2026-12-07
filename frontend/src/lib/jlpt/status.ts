@@ -2,7 +2,7 @@ import { collocationWordSql, newWordEligibleSql, wordLearningScopeSql, wordStart
 import { firstValue, studyDayEnd, today } from "../study-core";
 import { ensureProgressInitialized } from "../word-api/bootstrap";
 import { ensureGrammarProgressInitialized } from "../grammar-api";
-import { getJlptPlanPreferences } from "../studyPreferences";
+import { autoJlptPlanExamDate, getJlptPlanPreferences } from "../studyPreferences";
 import { priorBaselineSql } from "../plan-level-order";
 import { pendingPriorSql, priorIntakeSql, priorValidatedToday, releasedPriorIds } from "../prior-pacing";
 import { defaultExamDate, examEndAt, parseExamDate, type ExamKind } from "./exam-dates";
@@ -67,7 +67,8 @@ export function getJlptPlanStatus(now = new Date()): JlptPlanStatus {
   const target = prefs.target;
   const manual = prefs.examDate ? parseExamDate(prefs.examDate) : null;
   const startedOn = parseExamDate(prefs.startedOn);
-  const examDate = manual ?? defaultExamDate(prefs.examKind, startedOn ?? now);
+  const auto = prefs.enabled && prefs.examKind === "jlpt" && !prefs.examDate ? autoJlptPlanExamDate(now, startedOn) : null;
+  const examDate = manual ?? auto ?? defaultExamDate(prefs.examKind, startedOn ?? now);
 
   const day = today(now);
   const dayEnd = studyDayEnd(now).toISOString();

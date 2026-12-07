@@ -57,6 +57,11 @@ const stage1TaskCount = (day: string) => firstValue<number>(
   0
 );
 
+export const INSERT_STAGE1_TASK = "INSERT OR IGNORE INTO stage1_tasks (reviewed_on, word_id, task_type, order_index) VALUES (?, ?, ?, ?)";
+export const stage1NextOrderIndex = (day: string) => firstValue<number>(
+  "SELECT COALESCE(MAX(order_index), 0) + 1 FROM stage1_tasks WHERE reviewed_on = ?", [day], 1
+);
+
 // 本机偏好的最后一次观察值不能跟 app_state 云同步；换库/冷启动时重新核对即可。
 const optionalScopeByDatabase = new WeakMap<object, boolean>();
 
@@ -102,10 +107,7 @@ const backfillStage1TasksFromReviews = (day: string) => {
   `, [day, day]);
 
   rows.forEach((row, index) => {
-    getDatabase().run(`
-      INSERT OR IGNORE INTO stage1_tasks (reviewed_on, word_id, task_type, order_index)
-      VALUES (?, ?, ?, ?)
-    `, [day, Number(row.word_id), String(row.task_type ?? "review"), index + 1]);
+    getDatabase().run(INSERT_STAGE1_TASK, [day, Number(row.word_id), String(row.task_type ?? "review"), index + 1]);
   });
 };
 
@@ -178,16 +180,10 @@ export const createStage1Tasks = (day: string, options: { topUp?: boolean } = {}
   const dailyLimit = dailyReviewCap(getReviewCapPreference(), day);
   const reviewLimit = Math.max(dailyLimit - existingReviewTasks, 0);
 
-  let orderIndex = firstValue<number>("SELECT COALESCE(MAX(order_index), 0) + 1 FROM stage1_tasks WHERE reviewed_on = ?", [day], 1);
+  const orderIndex = stage1NextOrderIndex(day);
   // 选词只有一条路：普通到期词先占名额（不足时顽固词补余位），装不下时纯随机。
-  const reviewRows = fsrsDueWordIds(reviewLimit, studyDayEnd()).map((word_id) => ({ word_id }));
-
-  reviewRows.forEach((row) => {
-    db.run(`
-      INSERT OR IGNORE INTO stage1_tasks (reviewed_on, word_id, task_type, order_index)
-      VALUES (?, ?, 'review', ?)
-    `, [day, Number(row.word_id), orderIndex]);
-    orderIndex += 1;
+  fsrsDueWordIds(reviewLimit, studyDayEnd()).forEach((wordId, index) => {
+    db.run(INSERT_STAGE1_TASK, [day, wordId, "review", orderIndex + index]);
   });
 
   topUpStage1NewTasks(day);
@@ -196,7 +192,7 @@ export const createStage1Tasks = (day: string, options: { topUp?: boolean } = {}
 
 const topUpStage1NewTasks = (day: string) => {
   const db = getDatabase();
-  let orderIndex = firstValue<number>("SELECT COALESCE(MAX(order_index), 0) + 1 FROM stage1_tasks WHERE reviewed_on = ?", [day], 1);
+  const orderIndex = stage1NextOrderIndex(day);
   // 新词名额三档优先，档内才轮到 newWordOrderSql 的随机：
   //
   //  0. 例句词典里主动加进来的 —— 用户点名要的词，永远最优先。
@@ -241,12 +237,8 @@ const topUpStage1NewTasks = (day: string) => {
   const collocationSlots = Math.max(remainingCollocationQuota(day) - pendingCollocationCount(day), 0);
   const collocations = collocationSlots > 0 ? rowsFor(`SELECT p.word_id FROM progress p JOIN words w ON w.id=p.word_id WHERE ${dailyCollocationSql()} AND ${newWordEligibleSql()} AND p.word_id NOT IN (SELECT word_id FROM stage1_tasks WHERE reviewed_on=?) ORDER BY ${newWordOrderSql("w")} LIMIT ?`, [day, collocationSlots]) : [];
 
-  [...newRows, ...collocations].forEach((row) => {
-    db.run(`
-      INSERT OR IGNORE INTO stage1_tasks (reviewed_on, word_id, task_type, order_index)
-      VALUES (?, ?, 'new', ?)
-    `, [day, Number(row.word_id), orderIndex]);
-    orderIndex += 1;
+  [...newRows, ...collocations].forEach((row, index) => {
+    db.run(INSERT_STAGE1_TASK, [day, Number(row.word_id), "new", orderIndex + index]);
   });
 };
 

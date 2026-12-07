@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import initSqlJs, { type Database } from "sql.js";
@@ -20,11 +20,14 @@ import { hydrateLevelPlanPreferences } from "./level-plan";
 
 describe("五十音进度门槛", () => {
   beforeAll(async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 8, 22, 12));
     const SQL = await initSqlJs();
     testDb = new SQL.Database(new Uint8Array(readFileSync(fileURLToPath(new URL("../../public/nihongo.db", import.meta.url)))));
     ensureUserTables();
     setState("starting_level", "kana-none");
   });
+  afterAll(() => vi.useRealTimers());
 
   it("92 个字卡的四选一题都包含正确罗马字，且选项不重复", () => {
     KANA.forEach(([, reading], index) => {
