@@ -6,15 +6,15 @@
       "passes": true
     },
     "study": {
-      "bytes": 1618093,
+      "bytes": 1618070,
       "passes": true
     },
     "account": {
-      "bytes": 331923,
+      "bytes": 331926,
       "passes": true
     },
     "content-pages": {
-      "bytes": 1177782,
+      "bytes": 1177763,
       "passes": true
     },
     "features": {
@@ -34,7 +34,7 @@
       "passes": true
     },
     "grammar-pages": {
-      "bytes": 312460,
+      "bytes": 312456,
       "passes": true
     },
     "core": {
@@ -42,7 +42,7 @@
       "passes": true
     },
     "lazy": {
-      "bytes": 1164025,
+      "bytes": 1164391,
       "passes": true
     },
     "jlpt-bank": {
