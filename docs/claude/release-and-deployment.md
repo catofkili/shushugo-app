@@ -195,6 +195,19 @@ DNS 仍托管在 Cloudflare（只是 DNS，不收费）。小程序云函数的 
 官网 `shushugo.com` 仍在 Cloudflare Pages（`shushugo-website`），要搬的话 Caddyfile 末尾已有静态站点块的写法（`/srv/shushugo-website`），DNS 切过去再启用；
 CF 上旧 Worker 留下的 secret（RESEND 等）和 D1/KV/R2 数据还在，确认稳定一段时间后再清。
 
+### 2026-12-10 只部署了令牌续期，线上服务端 ≠ 本地 main
+
+起因：作者网页账号的令牌 12-10 08:41 满 30 天过期，云同步停下（审计 #12 的预言应验；两个在用的微信账号 12-08 也已过期）。
+线上现在是 **`9632972f`（当时的 origin/main）+ `42b4d76c` 的 `cloudflare-sync` 部分**，不是任何一个现成提交。
+
+- **没有直接从本地 main 构建**：main 的服务端 bundle 还带着 `bbc6a4de` 的新版隐私政策（2026-11-13），那是对外公开的内容，要作者单独点头。
+  服务端 bundle 会打进 `frontend/src/lib/legal-versions.ts` 和 `privacy-policy-content.ts`，所以只看 `cloudflare-sync/` 的 diff 看不出来。
+  **部署前先把线上 `selfhost/dist/index.js` 拉下来和新构建 diff**，看到的才是真正会上线的东西。
+- 新隐私政策上线时照常从 main 构建即可，续期已包含在内；仍要先部署服务端再发客户端（新服务端同时接受新旧两个版本号，旧服务端会拒绝新版本号注册）。
+- 这次只换了 `dist/index.js` 和 `.map`；配置、适配层、迁移与 main 一致，没有动。回退：把同目录 `*.bak-20261210` 拷回去，`sudo systemctl restart shushugo-worker`。
+- 踩坑：`npm test` 会删掉 `selfhost/dist`，顺序必须是先测试、后 `selfhost:build`。
+- 续期只救还没过期的令牌，已经过期的要重新登录一次。剩余不足 23 天才写库，所以新登录的令牌头 7 天看不到 `expires_at` 变化，不是没生效。
+
 ### 2026-10-12 音频包分包验收增补
 
 音频缓存适配器用 `globalThis.__shushugoAudioPackClient` 保存唯一实例：即使 Taro 把定义复制进独立分包，
