@@ -1580,13 +1580,12 @@ export const WordStudy = ({ initialMode = "classic", onDailyModeComplete, onStub
                 <p className="study-focus-comparison">
                   最近 {STUDY_FOCUS_BASELINE_DAYS} 天里平均每 {summary.minutes} 分钟记住 {baseline?.toFixed(1)} 个词；
                   {summary.rememberedDelta! > 0
-                    ? `这次多记 ${summary.rememberedDelta!.toFixed(1)} 个${summary.efficiencyChangePercent === null ? "。之前平均是 0，无法计算百分比。" : `，效率提升 ${summary.efficiencyChangePercent.toFixed(0)}%。`}`
+                    ? `这次多记 ${summary.rememberedDelta!.toFixed(1)} 个${summary.efficiencyChangePercent === null ? "。" : `，效率提升 ${summary.efficiencyChangePercent.toFixed(0)}%。`}`
                     : summary.rememberedDelta === 0
                       ? "这次和之前持平，继续加油！"
                       : `这次少记 ${Math.abs(summary.rememberedDelta ?? 0).toFixed(1)} 个，继续加油！`}
                 </p>
               ) : <p className="study-focus-comparison">这是第一次完整记录，下一次就能和这次比较。</p>}
-              <p className="study-focus-method">记忆情况按每个词本轮最后一次自评统计，不代表长期保持率。</p>
               {summary?.qualified && reward > 0 && (
                 <StudyFocusChest
                   amount={reward}

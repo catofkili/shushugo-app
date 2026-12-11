@@ -1521,7 +1521,7 @@
 .study-focus-dialog h2{margin:14px 0 10px;font-size:clamp(25px,7vw,34px);line-height:1.15;font-weight:850}
 .study-focus-dialog p{margin:10px 0;color:var(--ds-muted,var(--ds-ink));font-size:14px;line-height:1.7}
 .study-focus-reward-note{font-size:20px!important;font-weight:850;color:var(--ds-primary-deep,#7a4a20)!important}
-.study-focus-tiers,.study-focus-method,.study-focus-next{font-size:11px!important;opacity:.72}
+.study-focus-tiers,.study-focus-next{font-size:11px!important;opacity:.72}
 .study-focus-lead{font-size:17px!important;line-height:1.8!important}
 .study-focus-lead b{font-size:21px;color:var(--ds-primary-deep,#7a4a20)}
 .study-focus-comparison{border-radius:16px;padding:13px 15px;background:color-mix(in srgb,var(--ds-primary) 10%,var(--ds-surface));font-weight:700}

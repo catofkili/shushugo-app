@@ -81,7 +81,7 @@ export function ShareImageSheet({ title, url, alt, blob, fileName, shareTitle, o
         if (result === "unsupported") setNotice("这个浏览器不支持直接分享，先保存图片再发吧");
       } else {
         await prepareWechatMomentsPost(blob, fileName);
-        setNotice("已存到相册。若微信已安装会尝试打开；未跳转时请手动打开微信，在朋友圈选刚存的图。");
+        setNotice("已存到相册，去微信朋友圈选这张图就行。");
       }
     } catch {
       setNotice(kind === "share" ? "分享失败，再试一次" : "保存失败，请在 设置 > 收集日 里允许访问相册后重试");

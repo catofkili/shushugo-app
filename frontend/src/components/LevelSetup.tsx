@@ -6,7 +6,7 @@ import { applyExamPreset, applyStudyIntensity, remainingPlanWords, STUDY_INTENSI
 import { previewLevelPlan } from "../lib/plan/content-matrix";
 import { getStudyPreferences } from "../lib/studyPreferences";
 import { perfTime, perfTimeAsync } from "../lib/perf-marks";
-import { examLabel, EXAM_TYPES, formatExamDate, parseExamDate, suggestedExamDate, type ExamKind } from "../lib/jlpt/exam-dates";
+import { EXAM_TYPES, formatExamDate, parseExamDate, suggestedExamDate, type ExamKind } from "../lib/jlpt/exam-dates";
 import { JLPT_TARGETS, type JlptTarget } from "../lib/jlpt/plan";
 import {
   familiarityDefaults,
@@ -235,7 +235,6 @@ export function LevelSetup({ open, dismissible = false, dbReady = true, isAuthen
             <div className="grid grid-cols-5 gap-2">
               {JLPT_TARGETS.map((level) => <button key={level} aria-pressed={target === level} onClick={() => setTarget(level)} className="ls-option focus-ring">{level}</button>)}
             </div>
-            <p className="mt-2 text-xs jp-muted">N 级只表示本站练习素材范围，不代表其他考试的考纲或分数。</p>
           </Step>
 
           <Step n={3} title="准备参加哪种考试？" hint="已公布的场次会列出；其他考试可按准考信息选日期。">
@@ -267,7 +266,6 @@ export function LevelSetup({ open, dismissible = false, dbReady = true, isAuthen
             <span className="ls-say-head">每天 <b>{preview.required.words}</b> 个新词</span>
             考前约 {preview.intakeDays} 天能进新，每天最多排 {preview.daily.words} 个。
             语法 {preview.content.grammar} 条、汉字 {preview.content.kanji} 张、辨析 {preview.content.confusion} 组。
-            {examKind !== "jlpt" && <><br />按 {examLabel(examKind)} 备考时，这里仍按本站 N 级素材估算，不代表该考试考纲覆盖率。</>}
             {!preview.feasible && <><br /><b>照每天的上限，这场考前学不完。</b>换一场考期或者降一级目标吧。</>}
             {startingLevel === "kana-none" && <><br />五十音按真的学会了多少来算，没学完就往后顺延。</>}
           </MascotSay> : noExam ? null : <p className="mt-5 text-sm jp-muted">选择考试日期后，会估算每天的学习量和这场考试前是否来得及。</p>}

@@ -338,7 +338,7 @@ export function AccountSecurity({ onBack, cloudSession }: AccountSecurityProps) 
       {showWechatLink && (
         <div className="mb-4 space-y-3 rounded-2xl border border-white/15 bg-[#464949] p-4">
           <h3 className="text-sm font-bold text-white">验证邮箱并关联微信</h3>
-          <p className="text-xs leading-5 text-white/55">关联已有账号不会合并其他账号或学习数据。验证码用于确认你拥有该邮箱。</p>
+          <p className="text-xs leading-5 text-white/55">关联已有账号不会合并其他账号或学习数据。</p>
           <input type="email" value={wechatEmail} onChange={(event) => { setWechatEmail(event.target.value); setWechatCodeSent(false); }} className="focus-ring w-full rounded-2xl border border-white/20 bg-[#3c3f3f] px-3 py-2 text-sm text-white" placeholder="已有账号的邮箱" />
           <div className="grid grid-cols-[1fr_auto] gap-2"><input inputMode="numeric" value={wechatCode} onChange={(event) => setWechatCode(event.target.value.replace(/\D/g, "").slice(0, 6))} className="focus-ring min-w-0 rounded-2xl border border-white/20 bg-[#3c3f3f] px-3 py-2 text-sm text-white" placeholder="6 位邮箱验证码" /><button onClick={() => void sendWechatLinkCode()} disabled={saving || !wechatEmail.includes("@")} className="rounded-2xl border border-[#91C968]/35 px-3 text-xs font-bold text-[#B7E38D] disabled:opacity-50">{wechatCodeSent ? "重新发送" : "发送验证码"}</button></div>
           <label className="flex items-start gap-2 text-xs leading-5 text-white/65"><input type="checkbox" checked={wechatConsent} onChange={(event) => setWechatConsent(event.target.checked)} /><span>我已阅读并同意 <button type="button" onClick={() => setLegalOpen("terms")} className="font-bold text-[#B7E38D]">《用户协议》</button> 和 <button type="button" onClick={() => setLegalOpen("privacy")} className="font-bold text-[#B7E38D]">《隐私政策》</button></span></label>

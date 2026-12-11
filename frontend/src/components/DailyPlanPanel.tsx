@@ -156,8 +156,8 @@ export const DailyPlanPanel = ({ compact = false }: Props) => {
         <DailyPlanRing value={plan} onChange={preview} onCommit={commitDrag} active={active} focus={focus} onFocus={setFocus} size={compact ? 200 : 240} />
         <div className="zoo-plan-side">
           {/* 「今天总量」是一个可以直接改的大数；用时收成一枚胶囊。
-              用时按 SECONDS_PER_CARD 的标准节奏算、不看个人历史（见 CLAUDE.md），这句解释放进 title，
-              不再每次都印在面板上。 */}
+              用时按 SECONDS_PER_CARD 的标准节奏算、不看个人历史（见 CLAUDE.md）。这句解释原先放在 title 里，
+              2026-12-11 作者要求删掉界面上所有「按…估算、不代表…」式的防御性说明，title 一并删了，别再加回来。 */}
           <div className="zoo-plan-headline">
             <label>
               今天
@@ -184,7 +184,7 @@ export const DailyPlanPanel = ({ compact = false }: Props) => {
                 onClick={saveTotalDraft}
               >保存</button>
             )}
-            <span className="ds-pill" title="按标准答题节奏估算，不看个人历史">约 {minutesFor(plan, active)} 分钟</span>
+            <span className="ds-pill">约 {minutesFor(plan, active)} 分钟</span>
           </div>
           <ul className="zoo-plan-legend">
             {view.segments.map((segment) => {

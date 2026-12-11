@@ -152,7 +152,6 @@ export function KanjiUnitPlanSettings() {
           {target && (
             <p className="mt-2 text-xs text-white/45">
               目标 {target.level}：共 {target.unitsNeeded} 个字音，按每天 {quota} 题约需 {formatDays(target.days)}。
-              估算按稳态复习占比折算，错得多会更慢。
             </p>
           )}
         </div>

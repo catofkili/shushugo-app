@@ -313,7 +313,7 @@ export function JlptPlanPage({ onBack, onStartWords, onStartGrammar }: Props) {
                   </button>
                 ))}
               </div>
-              <p className="mt-2 text-xs jp-muted">累计范围：{status.target} 含更基础等级。{status.examKind !== "jlpt" && "这只是本站素材范围，不代表所选考试考纲覆盖率。"}</p>
+              <p className="mt-2 text-xs jp-muted">累计范围：{status.target} 含更基础等级。</p>
             </div>
 
             <div className="mb-5">
@@ -332,7 +332,7 @@ export function JlptPlanPage({ onBack, onStartWords, onStartGrammar }: Props) {
               </p>
               <ExamDatePicker key={status.examKind} kind={status.examKind} value={quotas.jlptExamDate || (auto ? formatExamDate(auto) : "")} onChange={(value) => patchPrefs({ jlptExamDate: value })} />
               <p className="mt-2 text-xs jp-muted">
-                {status.examDateSource === "auto" ? `自动建议：${auto ? formatExamDate(auto) : "暂无已公布场次"}` : "日期已保存；请以实际考点或准考信息为准。"}
+                {status.examDateSource === "auto" ? `自动建议：${auto ? formatExamDate(auto) : "暂无已公布场次"}` : "日期已保存。"}
               </p>
               {status.examDateSource === "manual" && auto && (
                 <button

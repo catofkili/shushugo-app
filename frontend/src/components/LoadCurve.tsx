@@ -39,7 +39,7 @@ export function LoadCurve({ status }: { status: JlptPlanStatus }) {
     </div>
     {/* 这句解释以前是一行灰色小字；现在让吉祥物按压力大小换个表情说 */}
     <MascotSay sticker={LOAD_STICKER[load.tier]} size={48} tone={load.tier === "aggressive" ? "warn" : "info"} className="mt-4">
-      第 {load.peakWeek} 周最重，每天大约 <b>{peak.minutes} 分钟</b>。这是按标准速度估的，你自己的节奏可能快、也可能慢。
+      第 {load.peakWeek} 周最重，每天大约 <b>{peak.minutes} 分钟</b>。
     </MascotSay>
   </div>;
 }

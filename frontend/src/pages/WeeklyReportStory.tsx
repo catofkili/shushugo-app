@@ -94,7 +94,7 @@ export function WeeklyReportStory({ report, chapter, onBack, onReviewWords, onSh
         <div className="wr-week-wave" role="img" aria-label={metrics.daily.map(day=>`周${weekday(day.date)} ${day.reviews} 次作答`).join("，")+"。周日合并首尾两个半天。"}>
           {metrics.daily.map((day,i)=><div key={day.date} style={style(i)} aria-hidden="true"><span>{number(day.reviews)}</span><i style={{height:`${72*(day.reviews/Math.max(1,...metrics.daily.map(d=>d.reviews)))}px`}} /><small>{weekday(day.date)}</small></div>)}
         </div>
-        <p><b>{number(metrics.totalReviews)}</b> 次作答，散落在这一周。<small>图中每日数字为实际作答；周日为首尾两个半天之和。</small></p>
+        <p><b>{number(metrics.totalReviews)}</b> 次作答，散落在这一周。</p>
       </div>
     </>}
     {chapter === "content" && <>

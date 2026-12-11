@@ -37,9 +37,9 @@ export function ExamDatePicker({ kind, value, onChange }: Props) {
           {formatExamDateHuman(date)}{kind === "jlpt" && date.getFullYear() > 2026 ? " · 预计" : " · 已公布"}
         </button>)}
       </div>}
-      <p className="mb-2 text-xs leading-5 text-[#746250]">
-        {kind === "gaokao" ? "高考日语日期以准考证为准；默认日期仅作占位，可在日历中修改。" : kind === "bjt" ? "BJT 按预约考位选择实际考试日期。" : kind === "nat" ? "NAT-TEST 场次因地区而异，请按本地考点公告选择。" : kind === "kaoyan" ? "请按当年研考通知选择日语科目日期。" : "请按报名地区和考点公告确认考试日期。"}
-      </p>
+      {(kind === "bjt" || kind === "nat") && <p className="mb-2 text-xs leading-5 text-[#746250]">
+        {kind === "bjt" ? "选你预约到的那天。" : "各地场次不同，选你考点那天。"}
+      </p>}
       <div className="mb-3 flex gap-1" aria-label="选择年份">
         {years.map((entry) => <button key={entry} type="button" aria-pressed={visibleYear === entry} onClick={() => setYear(entry)} className="ls-option min-h-9 flex-1 px-1 text-xs">{entry}</button>)}
       </div>
