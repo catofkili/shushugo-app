@@ -2,19 +2,19 @@
   "maxBytes": 1900000,
   "packages": {
     "main": {
-      "bytes": 1899613,
+      "bytes": 1896774,
       "passes": true
     },
     "study": {
-      "bytes": 1619608,
+      "bytes": 1618122,
       "passes": true
     },
     "account": {
-      "bytes": 334293,
+      "bytes": 334144,
       "passes": true
     },
     "content-pages": {
-      "bytes": 1177766,
+      "bytes": 1177669,
       "passes": true
     },
     "features": {
@@ -34,7 +34,7 @@
       "passes": true
     },
     "grammar-pages": {
-      "bytes": 312458,
+      "bytes": 312460,
       "passes": true
     },
     "core": {
@@ -42,7 +42,7 @@
       "passes": true
     },
     "lazy": {
-      "bytes": 1166517,
+      "bytes": 1172282,
       "passes": true
     },
     "jlpt-bank": {
@@ -113,7 +113,7 @@
     },
     {
       "source": "frontend/src/components/LevelSetup.tsx",
-      "bytes": 32715,
+      "bytes": 32086,
       "packages": [
         "lazy",
         "study"
@@ -182,7 +182,7 @@
     },
     {
       "source": "frontend/src/components/DailyPlanPanel.tsx",
-      "bytes": 18804,
+      "bytes": 18685,
       "packages": [
         "account",
         "study"
@@ -421,20 +421,20 @@
       ]
     },
     {
-      "source": "frontend/src/components/ExamDatePicker.tsx",
-      "bytes": 7189,
-      "packages": [
-        "lazy",
-        "study"
-      ]
-    },
-    {
       "source": "frontend/src/lib/audio-pack-format.ts",
       "bytes": 6939,
       "packages": [
         "account",
         "content-pages",
         "grammar-pages",
+        "lazy",
+        "study"
+      ]
+    },
+    {
+      "source": "frontend/src/components/ExamDatePicker.tsx",
+      "bytes": 6917,
+      "packages": [
         "lazy",
         "study"
       ]
@@ -1421,7 +1421,7 @@
     },
     {
       "source": "frontend/src/components/LevelSetup.tsx",
-      "bytes": 32715,
+      "bytes": 32086,
       "packages": [
         "lazy",
         "study"
@@ -1448,7 +1448,7 @@
     },
     {
       "source": "frontend/src/components/DailyPlanPanel.tsx",
-      "bytes": 18804,
+      "bytes": 18685,
       "packages": [
         "account",
         "study"
@@ -1591,7 +1591,7 @@
     },
     {
       "source": "frontend/src/components/ExamDatePicker.tsx",
-      "bytes": 7189,
+      "bytes": 6917,
       "packages": [
         "lazy",
         "study"
@@ -1845,7 +1845,7 @@
     "frontend/src/components/DailyPlanSlider.weapp.tsx": "The lazy setup panel and account/study plan pages render native Sliders; values and commit callbacks are owned by each mounted parent, not this stateless adapter.",
     "frontend/src/components/JapaneseRubyText.weapp.tsx": "Ruby text is used by lazy tabs and independently loaded content/grammar routes."
   },
-  "duplicatedPageComponentBytes": 366215,
+  "duplicatedPageComponentBytes": 365195,
   "unapprovedPageComponents": [],
   "stalePageComponentAllowlist": [],
   "unapprovedPageComponentBytes": 0,
@@ -1860,7 +1860,7 @@
     },
     {
       "source": "frontend/src/app.css",
-      "bytes": 135134
+      "bytes": 135114
     },
     {
       "source": "frontend/src/styles.css",
@@ -1868,7 +1868,7 @@
     },
     {
       "source": "frontend/src/lib/sync-api.ts",
-      "bytes": 127362
+      "bytes": 128014
     },
     {
       "source": "frontend/src/design.css",
@@ -1887,12 +1887,12 @@
       "bytes": 91227
     },
     {
-      "source": "frontend/src/lib/study-core.ts",
-      "bytes": 82492
+      "source": "taro-spike-2/src/platform/WeappPage.tsx",
+      "bytes": 79125
     },
     {
-      "source": "taro-spike-2/src/platform/WeappPage.tsx",
-      "bytes": 77298
+      "source": "frontend/src/lib/study-core.ts",
+      "bytes": 75156
     }
   ],
   "passes": true

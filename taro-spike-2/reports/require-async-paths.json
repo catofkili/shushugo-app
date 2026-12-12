@@ -1,7 +1,7 @@
 {
   "expectedTargetCount": 12,
-  "callCount": 29,
-  "resolvedTargetCount": 29,
+  "callCount": 30,
+  "resolvedTargetCount": 30,
   "calls": [
     {
       "caller": "common.js",
@@ -82,6 +82,11 @@
       "caller": "runtime.js",
       "request": "./lazy/jlpt-collocations.js",
       "target": "lazy/jlpt-collocations.js"
+    },
+    {
+      "caller": "runtime.js",
+      "request": "./lazy/grammar-seed.js",
+      "target": "lazy/grammar-seed.js"
     },
     {
       "caller": "runtime.js",

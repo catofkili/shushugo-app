@@ -1,6 +1,6 @@
 {
-  "appWxssBytesBefore": 274992,
-  "appWxssBytesAfter": 218045,
+  "appWxssBytesBefore": 274972,
+  "appWxssBytesAfter": 218025,
   "movedRuleBytesByRoute": {
     "account/personal-info/index.wxss": 5155,
     "content-pages/achievements/index.wxss": 5155,

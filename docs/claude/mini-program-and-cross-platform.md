@@ -1412,3 +1412,77 @@ route 内层的 `lazyPage` 保留原动态 import 冷路径，只有网页显式
 Taro fresh 构建主包 **1,894,761 B**，低于 **1,900,000 B**；没有调预算、改允许清单或留下资产生成的 src 副作用。
 普通构建的 Doctor panic 与 `--no-check` 全部后处理的证据边界、用户需要运行的云库上传命令见发布专题同日 T3 节。
 本任务仅改变制库/校验及本机同步标记过滤，没有页面改动；按作者明确禁令未开 GUI，不把构建当开发者工具或真机通过。
+
+## 小程序老用户的语法种子迁移：用云端出厂库当种子（2026-12-12，审计 #3）
+
+语法学习记录用数字 `grammar_id` 跨端同步。它等于出厂库里的种子行号，增删一行就可能让同一个数字指向另一条句型。
+过去 Taro 只在装机时下载出厂库。老用户继续用旧编号，等到网页用新编号同步，合法的 id 也能把进度记到另一条题上。
+小程序构建用 `seed-guard` 替换了约 1 MB 的 `grammar_seed.json`，访问就会抛错。
+不要去掉替身，也不要在小程序开库或云端合并后直接接整套 `ensureSeedData`，它还会先清本机的内容迁移标记。
+
+### 何时下载，怎样验证
+
+1. `taro-spike-2/src/platform/database-runtime.weapp.ts` 首装仍然只走原有的装机下载。
+   恢复本机存档后，等建表、同步结构、增量回放和固定搭配迁移结束，再启动后台检查。
+   `frontend/src/lib/study-core.ts` 的 `ensureGrammarSeedFrom` 先查本机 `grammar_state.dataset_version` 和
+   `grammar_points` 行数。版本等于 `GRAMMAR_SEED_VERSION` 且行数等于 `GRAMMAR_SEED_ROW_COUNT` 时不调用种子加载器。
+   同版缺行仍要自愈。识别出本机日期更晚或同系列 `-vN` 修订号更大时，Taro 拒绝降级。
+2. 需要升级时，`grammar-seed.weapp.ts` 复用装机的 `downloadFactoryDatabase`，优先 `nihongo.db.br`，下载或解压失败才回退 `nihongo.db`。
+   后台下载不传首装进度回调，以免给老用户弹出首次设定。只用 `openDatabase(bytes)` 另开 sql.js 连接，读完在 `finally` 中关闭。
+   不能对这份字节调用 `importDatabase`，否则会把当前学习库换成空白出厂库。
+3. 出厂库版本必须恰好等于程序常量，本次为 `2026-11-02-grammar-tables-v2`。还要有 753 行、编号从 1 到 753 连续、
+   每行 `id = sort_order` 且 `pattern` 唯一。按 `ORDER BY id` 读取
+   `pattern, meaning, prompt, formation, example_jp, example_meaning, notes, confusions, level, importance, example_furigana, example_tokens, example_lemmas`。
+   已将仓库出厂库的 753 行、每行 13 列逐值对照 `GrammarSeedRow` 和 JSON。第 14 列 `sort_order` 由重建时的行号生成。
+4. 版本或编号不符、下载或解析失败时，记 `console.warn`，不写语法表、不弹窗。下次恢复存档时再检查。
+   **版本或编号不符时（下载成功、校验没过）同一个 App 版本一天只试一次**（Claude 12-12 补）：本机 `localStorage` 记
+   `shushugo:grammar-seed-stale-factory = <GRAMMAR_SEED_VERSION>|<当天>`，当天再启动直接跳过、不下载。
+   否则云端出厂库还没换时，每个老用户每次启动都白下一遍（Brotli 1.3 MB，回退原库 11.5 MB）。
+   记在 localStorage 不记 app_state，是因为它是本机状态、不能随快照同步；下载失败不记（没花流量）。
+   下载期间若当前学习库已被换掉，放弃这次迁移。事务中途出错会回滚。
+
+### 首屏和首次同步的先后次序
+
+采用方案 a。页面不等下载。只延后首页的 `startup` 请求会漏掉其他入口。
+`WeappPage.tsx` 模块加载时的 `installGlobalEvents` 就注册了 `registerCloudAutoSyncLifecycle`，账号页也有注册入口。
+正常启动的请求在 `afterPaint` 中初始化进度和读取概览之后发出，登录、恢复前台和联网等事件可能更早。
+
+`ensureDatabase` 创建开库 promise 时就用 `deferCloudSyncUntil` 登记等待条件，涵盖开库和随后启动的 `grammarUpgrade`。
+`sync-api.ts` 的自动同步、手动上传和手动拉取都在 `flushBeforeCloudSync` 等待，之后才冲盘、获取本地改动号、查询云状态和传输快照。
+登录本身也会使用同步锁，不能把等待塞到所有用锁的操作前面。升级成功、跳过或失败都放行。
+**若出厂库错版，本次同步仍可能携带旧 id**，所以发版前要先核对云端内容。
+首页和语法词典可先使用，语法考题和混合学习等这次检查结束再取卡，避免重排前展示的题在重排后被按旧号作答。
+
+Web / iOS 的 `ensureGrammarSeed` 继续传 `loadGrammarSeed`。常量落后检查和同版缺行判据共用，
+`frontend/src/lib/grammar-seed-migration.ts` 是唯一的迁移事务。下载、解压、校验和分包加载都在事务外。
+进入 `BEGIN` 后才读旧 pattern 与 id 的对应关系，直到提交都没有 `await`，所以下载期间写入的旧号进度也会一起迁走。
+事务保留旧点归档、重置 `sqlite_sequence`、按 `GRAMMAR_PATTERN_RENAMES` 认旧名、用 `GRAMMAR_ID_OFFSET` 避免编号相撞，
+迁移 `grammar_progress`、`grammar_reviews`、`grammar_mistakes`，沿用 Web 对已下架条目的处理。
+重建后清 `queue`、`quiz_undo:*` 和 `review_queue_grammar`，写版本，提交后 `persistContentSoon()` 请求完整快照。
+若首页已按旧号初始化过，Taro 会再补缺少的进度占位行，不写同步时间戳，避免空行盖过对端已学记录。
+
+### 发版清单和验收
+
+- [ ] **先传出厂库。云端出厂库必须和 `GRAMMAR_SEED_VERSION` 同版，否则老用户迁不了。**
+  在要发布的 checkout 校验出厂库后，按发布流程运行 `cd wechat-miniprogram && bash scripts/upload-cloud-content.sh`。
+  校验云端 `seed/nihongo.db` 及解压后的 `seed/nihongo.db.br` 同版、同内容、行数和编号正确，再发布小程序。
+  只换原库不够，旧压缩库能解压时不会走原库回退。此次本地验证没有上传或核验线上文件。
+- 新的出厂库读取器和共用重建事务在 `lazy/grammar-seed.js`（6,222 B）。本次主包 **1,896,774 / 1,900,000 B**，余 **3,226 B**（加退避后重建）。主包反而比改前（1,899,613）小了约 2.8 KB：迁移事务原来留在 study-core 里随主包走，现在挪进了懒加载分块。
+  遵循发布专题的离线 Doctor 做法，用同一个原生校验器的内置 schema 跑完整构建。未跳过校验，未改预算、种子替身或允许清单。
+- `frontend/src/lib/grammar-weapp-upgrade.test.ts` 的 16 个用例（第 16 个是上面的一天一次退避）经过真实 Taro 开库入口、小程序 sql.js 和 wasm。
+  覆盖交换旧编号、三表跟随句型、同版缺行、错版错号、下载及解析失败、回滚、首装和已迁过的下载次数、自动与手动同步等待。
+  慢下载用例还解开了拦截到的上传快照，确认等待期间刚写的次数在新号上。
+  实测删去开库入口的 `if (restored) grammarUpgrade = upgradeGrammar();` 后首例读到 `old` 而失败，恢复后通过。
+- 微信开发者工具用独立存储的临时编译副本，关闭测试副本的云连接。域名校验拒绝了本地 HTTP 地址，故用本地文件选择模拟下载，迁移分块与构建产物逐字节一致。
+  首装旧库后重启，提供本版压缩库。只读核对落盘的编号 1、2，次数从 3、7 变为 7、3，句型对应正确。再冷启没有再次请求文件。
+  在 iPhone 12/13 mini 模拟器通过辅助功能触发按钮时曾见 WAWebview 渲染层报错。冷启后用坐标点语法、考题、显示答案和认识，
+  今日进度从 1/5 到 2/5，调试器 0 错误、3 警告。Web 在 390 和 320 像素宽度检查过，320 像素下略向下滚即可看到完整评分区。未验证真机或生产云存储。
+
+### 整套 `ensureSeedData` 中尚未独立接入 Taro 的步骤
+
+- 旧词表 `ensureLegacyBiruMigration` 不能从出厂库取得，合并 ビル（2480 → 775）要先备份，再搬本机已有的记录和引用。
+- 词典补充 `ensureDictionarySupplementSeed` 可从出厂库取，须校验 `dictionary_supplement_version` 和 21 个 `builtin:` 词条，只更新内置记录。
+- JLPT 词库 `ensureJlptWordSeed` 可取 `words` 中的最终词条，但从成品表无法完整还原旧读音修正、义项键和释义例句补丁，还需保留各自的匹配与迁移规则。
+- 级别覆盖 `ensureJlptLevelOverrides` 不能从最终级别反推指定的 320 条覆盖清单，仍要按原清单匹配汉字和假名，只补缺失或无效级别。
+- 振假名 `ensureFuriganaAnnotations` 已在本次语法重建时复用同一批行，出厂库注音版本也须匹配，只差注音版本时不单独下载。
+- 标记修复 `repairSyncedContentMarkers` 不能照搬出厂库标记，它要在本机清掉曾被跨端写入的词典迁移标记并配套重跑，不能提前给本机记作已修复。

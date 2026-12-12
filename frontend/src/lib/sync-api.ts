@@ -289,8 +289,8 @@ const requireConfigured = () => {
  * ⚠️ 小程序上不许调 `ensureSeedData`：那是网页 / App 的内容迁移，要读出厂种子 JSON，而小程序包里那些模块是
  * `seed-guard` 替身，一碰就抛。更糟的是它第一步 `repairSyncedContentMarkers` 会把内容迁移标记全清空
  * （出厂库里没有 content_marker_repair 标记）。2026-09-27 查出：小程序每次从云端拉取，合并已经落进本机库，
- * 随后在这里抛错 → 这次同步被记成失败 → 下次再整套拉取合并一遍。小程序启动时只做 ensureUserTables +
- * ensureSyncSchema（taro-spike-2/src/platform/database-runtime.weapp.ts），合并后同样只做这两步。
+ * 随后在这里抛错 → 这次同步被记成失败 → 下次再整套拉取合并一遍。小程序开库另有固定搭配迁移和云端语法种子检查
+ * （taro-spike-2/src/platform/database-runtime.weapp.ts），合并后只做 ensureUserTables + ensureSyncSchema。
  */
 const ensureStructureAfterMerge = async (): Promise<void> => {
   if (Capacitor.getPlatform() === "wechat") {
@@ -455,6 +455,16 @@ const withSyncLock = async <T>(operation: () => Promise<T>): Promise<T> => {
     release();
   }
 };
+
+// 小程序首页可先用旧库。自动同步和手动拉/推都要等编号迁完才冲盘、取 revision、做快照。
+// 不放进 withSyncLock：登录本身也用这把锁，首次设定时仍要能边下载边登录。
+let beforeCloudSync: Promise<unknown> | undefined;
+export function deferCloudSyncUntil(ready: Promise<unknown>) {
+  beforeCloudSync = ready;
+  const clear = () => { if (beforeCloudSync === ready) beforeCloudSync = undefined; };
+  void ready.then(clear, clear);
+}
+const flushBeforeCloudSync = () => beforeCloudSync ? beforeCloudSync.then(flushPendingSave) : flushPendingSave();
 
 let cloudSyncIssue = "";
 export const getCloudSyncIssue = () => cloudSyncIssue;
@@ -1209,7 +1219,7 @@ const pullCloudDatabase = async (
 
 export async function pushCloudBackup(): Promise<string> {
   return withSyncLock(async () => {
-    await flushPendingSave();
+    await flushBeforeCloudSync();
     const session = await getCloudSession();
     if (!session.token || !session.email) throw new Error("请先登录云同步账号。");
     await assertLocalSyncOwnership(session.email, true);
@@ -1234,7 +1244,7 @@ export async function pushCloudBackup(): Promise<string> {
 
 export async function pullCloudBackup(): Promise<string> {
   return withSyncLock(async () => {
-    await flushPendingSave();
+    await flushBeforeCloudSync();
     const localRevision = getLocalDataRevision();
     const session = await getCloudSession();
     if (!session.token || !session.email) throw new Error("请先登录云同步账号。");
@@ -1311,7 +1321,7 @@ export async function autoSyncCloudDatabase(trigger: CloudSyncTrigger = "startup
         try { getDatabase(); } catch { return { status: "skipped", automatic: true } as CloudSyncEventDetail; }
 
         // 前台同步不能抢在 2 秒自动保存之前导入云端,否则内存里的最后一个答案会被覆盖。
-        await flushPendingSave();
+        await flushBeforeCloudSync();
         const localRevisionAtSyncStart = getLocalDataRevision();
         ensureSyncSchema();
         let state = await getSyncState(session.email);

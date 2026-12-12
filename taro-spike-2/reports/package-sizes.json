@@ -2,22 +2,22 @@
   "limitBytes": 2097152,
   "packages": {
     "main": {
-      "bytes": 1899613,
-      "mib": 1.812,
+      "bytes": 1896774,
+      "mib": 1.809,
       "passes": true
     },
     "study": {
-      "bytes": 1619608,
-      "mib": 1.545,
+      "bytes": 1618122,
+      "mib": 1.543,
       "passes": true
     },
     "account": {
-      "bytes": 334293,
+      "bytes": 334144,
       "mib": 0.319,
       "passes": true
     },
     "content-pages": {
-      "bytes": 1177766,
+      "bytes": 1177669,
       "mib": 1.123,
       "passes": true
     },
@@ -42,7 +42,7 @@
       "passes": true
     },
     "grammar-pages": {
-      "bytes": 312458,
+      "bytes": 312460,
       "mib": 0.298,
       "passes": true
     },
@@ -52,8 +52,8 @@
       "passes": true
     },
     "lazy": {
-      "bytes": 1166517,
-      "mib": 1.112,
+      "bytes": 1172282,
+      "mib": 1.118,
       "passes": true
     },
     "jlpt-bank": {
@@ -67,17 +67,17 @@
       "passes": true
     }
   },
-  "totalBytes": 11566157,
+  "totalBytes": 11567353,
   "files": [
     {
       "path": "lazy/tabs.js",
       "package": "lazy",
-      "bytes": 912876
+      "bytes": 912119
     },
     {
       "path": "common.js",
       "package": "main",
-      "bytes": 806756
+      "bytes": 803830
     },
     {
       "path": "grammar-foundation/grammar.js",
@@ -157,7 +157,7 @@
     {
       "path": "app.wxss",
       "package": "main",
-      "bytes": 218045
+      "bytes": 218025
     },
     {
       "path": "lazy/jlpt-collocations.js",
@@ -187,12 +187,12 @@
     {
       "path": "study/jlpt-plan/index.js",
       "package": "study",
-      "bytes": 109524
+      "bytes": 109317
     },
     {
       "path": "content-pages/weekly-report/index.js",
       "package": "content-pages",
-      "bytes": 78829
+      "bytes": 78728
     },
     {
       "path": "content-pages/weekly-report/index.wxss",
@@ -225,17 +225,17 @@
       "bytes": 45754
     },
     {
-      "path": "content-pages/sub-common/6a79778e49cb78bc7081e2221d603802.js",
+      "path": "content-pages/sub-common/f81ec72509af6f599c9f85bbc4716723.js",
       "package": "content-pages",
       "bytes": 45363
     },
     {
-      "path": "grammar-pages/sub-common/6a79778e49cb78bc7081e2221d603802.js",
+      "path": "grammar-pages/sub-common/f81ec72509af6f599c9f85bbc4716723.js",
       "package": "grammar-pages",
       "bytes": 45363
     },
     {
-      "path": "study/sub-common/6a79778e49cb78bc7081e2221d603802.js",
+      "path": "study/sub-common/f81ec72509af6f599c9f85bbc4716723.js",
       "package": "study",
       "bytes": 45363
     },
@@ -280,19 +280,19 @@
       "bytes": 34896
     },
     {
-      "path": "content-pages/sub-common/57338f2639aaadc03d8bd25defc3669b.js",
+      "path": "content-pages/sub-common/dd0c0f0b5567f20a822cdb95a857fc21.js",
       "package": "content-pages",
       "bytes": 32904
     },
     {
-      "path": "grammar-pages/sub-common/57338f2639aaadc03d8bd25defc3669b.js",
+      "path": "grammar-pages/sub-common/dd0c0f0b5567f20a822cdb95a857fc21.js",
       "package": "grammar-pages",
       "bytes": 32904
     },
     {
       "path": "account/settings/index.js",
       "package": "account",
-      "bytes": 32873
+      "bytes": 32817
     },
     {
       "path": "account/fflate.umd.js",
@@ -312,7 +312,7 @@
     {
       "path": "study/talk/index.js",
       "package": "study",
-      "bytes": 27319
+      "bytes": 27321
     },
     {
       "path": "study/jlpt-practice/index.js",
@@ -332,7 +332,7 @@
     {
       "path": "account/account/index.js",
       "package": "account",
-      "bytes": 25794
+      "bytes": 25752
     },
     {
       "path": "assets/brand/scene-team.png",
@@ -350,39 +350,39 @@
       "bytes": 24696
     },
     {
-      "path": "study/vocab-test/index.js",
-      "package": "study",
-      "bytes": 22867
-    },
-    {
-      "path": "grammar-pages/sub-common/e76f49ff65de52c80f35642d515d4ed9.js",
+      "path": "grammar-pages/sub-common/0e1d926fdab3f49de74928c35f1b40fd.js",
       "package": "grammar-pages",
       "bytes": 22451
     },
     {
-      "path": "study/sub-common/e76f49ff65de52c80f35642d515d4ed9.js",
+      "path": "study/sub-common/0e1d926fdab3f49de74928c35f1b40fd.js",
       "package": "study",
       "bytes": 22451
+    },
+    {
+      "path": "study/vocab-test/index.js",
+      "package": "study",
+      "bytes": 22219
     },
     {
       "path": "study/quick-study/index.js",
       "package": "study",
-      "bytes": 21790
+      "bytes": 21789
     },
     {
-      "path": "content-pages/sub-common/ede5fba5c34e7dd95e7186d7c8bfb0d1.js",
+      "path": "content-pages/sub-common/90e8d49a314401b9e35d8d918e0f1571.js",
       "package": "content-pages",
-      "bytes": 21370
+      "bytes": 21369
     },
     {
-      "path": "grammar-pages/sub-common/ede5fba5c34e7dd95e7186d7c8bfb0d1.js",
+      "path": "grammar-pages/sub-common/90e8d49a314401b9e35d8d918e0f1571.js",
       "package": "grammar-pages",
-      "bytes": 21370
+      "bytes": 21369
     },
     {
-      "path": "study/sub-common/ede5fba5c34e7dd95e7186d7c8bfb0d1.js",
+      "path": "study/sub-common/90e8d49a314401b9e35d8d918e0f1571.js",
       "package": "study",
-      "bytes": 21370
+      "bytes": 21369
     },
     {
       "path": "lazy/delta-rescue.js",
@@ -395,12 +395,12 @@
       "bytes": 19082
     },
     {
-      "path": "content-pages/sub-common/d47231ec146764c61b4b3d0bb61ff893.js",
+      "path": "content-pages/sub-common/29c216e85bd5bacfbdbea2f682bcb428.js",
       "package": "content-pages",
       "bytes": 19056
     },
     {
-      "path": "grammar-pages/sub-common/d47231ec146764c61b4b3d0bb61ff893.js",
+      "path": "grammar-pages/sub-common/29c216e85bd5bacfbdbea2f682bcb428.js",
       "package": "grammar-pages",
       "bytes": 19056
     },
@@ -432,7 +432,7 @@
     {
       "path": "study/duel/index.js",
       "package": "study",
-      "bytes": 17200
+      "bytes": 17199
     },
     {
       "path": "assets/brand/scene-laptop.png",
@@ -480,7 +480,7 @@
       "bytes": 15801
     },
     {
-      "path": "grammar-pages/sub-common/9e8626dd67d7e64b1fbfe2540fe85d6a.js",
+      "path": "grammar-pages/sub-common/f9094df9c8ec23d88d3b2340bde907ba.js",
       "package": "grammar-pages",
       "bytes": 15649
     },
@@ -507,7 +507,7 @@
     {
       "path": "content-pages/yuzu-shop/index.js",
       "package": "content-pages",
-      "bytes": 14952
+      "bytes": 14953
     },
     {
       "path": "assets/brand/mood-default.png",
@@ -530,12 +530,7 @@
       "bytes": 14110
     },
     {
-      "path": "study/sub-common/768edcca671ab483f4081b65d233d65c.js",
-      "package": "study",
-      "bytes": 13855
-    },
-    {
-      "path": "account/sub-common/18ff8b64aaf82ff6acd05995cd765c26.js",
+      "path": "account/sub-common/3dab6b44e0e16b6196c976662cac6de6.js",
       "package": "account",
       "bytes": 13693
     },
@@ -543,6 +538,11 @@
       "path": "lazy/word-list-import.js",
       "package": "lazy",
       "bytes": 13693
+    },
+    {
+      "path": "study/sub-common/cc8244c5150bb463cde9f70103b1dbfb.js",
+      "package": "study",
+      "bytes": 13539
     },
     {
       "path": "account/assets/brand/mood-ask.png",
@@ -555,14 +555,14 @@
       "bytes": 13465
     },
     {
-      "path": "content-pages/sub-common/ae4d6d0bbade6ba8b9e308afbeb77357.js",
+      "path": "content-pages/sub-common/16e304c01fa6c1df808bf02adc63980b.js",
       "package": "content-pages",
       "bytes": 13022
     },
     {
       "path": "account/personal-info/index.js",
       "package": "account",
-      "bytes": 12918
+      "bytes": 12919
     },
     {
       "path": "assets/brand/mood-wave.png",
@@ -580,12 +580,12 @@
       "bytes": 12217
     },
     {
-      "path": "content-pages/sub-common/26c7da64b9c95c6beff754c734cd186d.wxss",
+      "path": "content-pages/sub-common/1235da7e4f28d64009498f916c94e485.wxss",
       "package": "content-pages",
       "bytes": 12061
     },
     {
-      "path": "study/sub-common/26c7da64b9c95c6beff754c734cd186d.wxss",
+      "path": "study/sub-common/1235da7e4f28d64009498f916c94e485.wxss",
       "package": "study",
       "bytes": 12061
     },
@@ -600,7 +600,7 @@
       "bytes": 11813
     },
     {
-      "path": "account/sub-common/2c70a6ba3bb98721f022a5f15e4f1f1a.js",
+      "path": "account/sub-common/efbea5ccefe21061d53bd6ac93a79c7b.js",
       "package": "account",
       "bytes": 11261
     },
@@ -625,27 +625,27 @@
       "bytes": 10667
     },
     {
-      "path": "account/sub-common/f23d9528730a06969dd9a2777638883f.js",
+      "path": "account/sub-common/caf5b7bac50e086d9799846872aface2.js",
       "package": "account",
       "bytes": 10277
     },
     {
-      "path": "content-pages/sub-common/f23d9528730a06969dd9a2777638883f.js",
+      "path": "content-pages/sub-common/caf5b7bac50e086d9799846872aface2.js",
       "package": "content-pages",
       "bytes": 10277
     },
     {
-      "path": "grammar-pages/sub-common/f23d9528730a06969dd9a2777638883f.js",
+      "path": "grammar-pages/sub-common/caf5b7bac50e086d9799846872aface2.js",
       "package": "grammar-pages",
       "bytes": 10277
     },
     {
-      "path": "study/sub-common/f23d9528730a06969dd9a2777638883f.js",
+      "path": "study/sub-common/caf5b7bac50e086d9799846872aface2.js",
       "package": "study",
       "bytes": 10277
     },
     {
-      "path": "account/sub-common/96ae18259396b1770e7cf7eb1753c9a2.js",
+      "path": "account/sub-common/15cd4f097050cf0e3dca0b5c25f5ca51.js",
       "package": "account",
       "bytes": 10011
     },
@@ -670,17 +670,17 @@
       "bytes": 9300
     },
     {
-      "path": "content-pages/sub-common/4dcf590ed36e5fe0e1698605ed7ce4fe.js",
+      "path": "content-pages/sub-common/47cf610758f00cb6d878dd4e3a3205b0.js",
       "package": "content-pages",
       "bytes": 9292
     },
     {
-      "path": "grammar-pages/sub-common/4dcf590ed36e5fe0e1698605ed7ce4fe.js",
+      "path": "grammar-pages/sub-common/47cf610758f00cb6d878dd4e3a3205b0.js",
       "package": "grammar-pages",
       "bytes": 9292
     },
     {
-      "path": "study/sub-common/4dcf590ed36e5fe0e1698605ed7ce4fe.js",
+      "path": "study/sub-common/47cf610758f00cb6d878dd4e3a3205b0.js",
       "package": "study",
       "bytes": 9292
     },
@@ -690,19 +690,19 @@
       "bytes": 9209
     },
     {
-      "path": "account/sub-common/a365f45840b2d0215b8c6d99a9257154.js",
+      "path": "account/sub-common/9a54f2ae437c95be7a440f31fa314a21.js",
       "package": "account",
       "bytes": 9089
     },
     {
-      "path": "study/sub-common/a365f45840b2d0215b8c6d99a9257154.js",
+      "path": "study/sub-common/9a54f2ae437c95be7a440f31fa314a21.js",
       "package": "study",
       "bytes": 9089
     },
     {
       "path": "study/distinction-quiz/index.js",
       "package": "study",
-      "bytes": 9069
+      "bytes": 9067
     },
     {
       "path": "study/assets/brand/mood-study.png",
@@ -710,17 +710,17 @@
       "bytes": 8967
     },
     {
-      "path": "content-pages/sub-common/fe81c58c9255292092d678202fe1fbc2.js",
+      "path": "content-pages/sub-common/25409f5a588ccdd8471bb37abb9075c3.js",
       "package": "content-pages",
       "bytes": 8679
     },
     {
-      "path": "grammar-pages/sub-common/fe81c58c9255292092d678202fe1fbc2.js",
+      "path": "grammar-pages/sub-common/25409f5a588ccdd8471bb37abb9075c3.js",
       "package": "grammar-pages",
       "bytes": 8679
     },
     {
-      "path": "study/sub-common/fe81c58c9255292092d678202fe1fbc2.js",
+      "path": "study/sub-common/25409f5a588ccdd8471bb37abb9075c3.js",
       "package": "study",
       "bytes": 8679
     },
@@ -730,17 +730,17 @@
       "bytes": 8578
     },
     {
-      "path": "grammar-pages/sub-common/25f3fea1ba4b69b3984ef2b7df27c9cc.js",
+      "path": "grammar-pages/sub-common/860edafe47266f6971194e0733bf10b6.js",
       "package": "grammar-pages",
       "bytes": 8514
     },
     {
-      "path": "study/sub-common/25f3fea1ba4b69b3984ef2b7df27c9cc.js",
+      "path": "study/sub-common/860edafe47266f6971194e0733bf10b6.js",
       "package": "study",
       "bytes": 8514
     },
     {
-      "path": "grammar-pages/sub-common/ac23292bcbecd11a3ba79b598c181376.js",
+      "path": "grammar-pages/sub-common/64f3bb686dc922130565065551aecf1b.js",
       "package": "grammar-pages",
       "bytes": 8436
     },
@@ -765,12 +765,12 @@
       "bytes": 8179
     },
     {
-      "path": "content-pages/sub-common/a51f37720a3fea967f2f758719f230c5.js",
+      "path": "content-pages/sub-common/5dd04cdda2c451d1d759e79a2f438fb1.js",
       "package": "content-pages",
       "bytes": 8161
     },
     {
-      "path": "grammar-pages/sub-common/a51f37720a3fea967f2f758719f230c5.js",
+      "path": "grammar-pages/sub-common/5dd04cdda2c451d1d759e79a2f438fb1.js",
       "package": "grammar-pages",
       "bytes": 8161
     },
@@ -780,19 +780,19 @@
       "bytes": 7706
     },
     {
-      "path": "content-pages/sub-common/515a0a0e31086fb7c0e1bbeb89529d47.js",
+      "path": "content-pages/sub-common/096d721be0eb9774f0c2ef1b42f89dd3.js",
       "package": "content-pages",
       "bytes": 7468
     },
     {
-      "path": "content-pages/sub-common/d7978629e58b368b798ca29cd6a56dab.js",
+      "path": "content-pages/sub-common/26d65e83f85cc5f542a232de73e5f8db.js",
       "package": "content-pages",
-      "bytes": 7393
+      "bytes": 7394
     },
     {
-      "path": "grammar-pages/sub-common/d7978629e58b368b798ca29cd6a56dab.js",
+      "path": "grammar-pages/sub-common/26d65e83f85cc5f542a232de73e5f8db.js",
       "package": "grammar-pages",
-      "bytes": 7393
+      "bytes": 7394
     },
     {
       "path": "study/assets/brand/mood-idea.png",
@@ -800,19 +800,19 @@
       "bytes": 7372
     },
     {
-      "path": "account/sub-common/3c993550616f00f16b0f4f0a88ea77e5.js",
-      "package": "account",
-      "bytes": 7319
-    },
-    {
-      "path": "study/sub-common/3c993550616f00f16b0f4f0a88ea77e5.js",
-      "package": "study",
-      "bytes": 7319
-    },
-    {
       "path": "runtime.js",
       "package": "main",
-      "bytes": 7232
+      "bytes": 7339
+    },
+    {
+      "path": "account/sub-common/30a753d0e5a2d800446d4d75777ead8b.js",
+      "package": "account",
+      "bytes": 7262
+    },
+    {
+      "path": "study/sub-common/30a753d0e5a2d800446d4d75777ead8b.js",
+      "package": "study",
+      "bytes": 7262
     },
     {
       "path": "assets/brand/mood-shy.png",
@@ -827,7 +827,7 @@
     {
       "path": "content-pages/about/index.js",
       "package": "content-pages",
-      "bytes": 6942
+      "bytes": 6943
     },
     {
       "path": "study/sub-vendors.wxss",
@@ -835,29 +835,29 @@
       "bytes": 6898
     },
     {
-      "path": "account/sub-common/e4d77e21c6f0fe853b1f91885b560f09.js",
+      "path": "account/sub-common/05020921211a9ce9a46523b79fb930fe.js",
       "package": "account",
       "bytes": 6870
     },
     {
-      "path": "content-pages/sub-common/e4d77e21c6f0fe853b1f91885b560f09.js",
+      "path": "content-pages/sub-common/05020921211a9ce9a46523b79fb930fe.js",
       "package": "content-pages",
       "bytes": 6870
     },
     {
-      "path": "grammar-pages/sub-common/e4d77e21c6f0fe853b1f91885b560f09.js",
+      "path": "grammar-pages/sub-common/05020921211a9ce9a46523b79fb930fe.js",
       "package": "grammar-pages",
       "bytes": 6870
     },
     {
-      "path": "study/sub-common/e4d77e21c6f0fe853b1f91885b560f09.js",
+      "path": "study/sub-common/05020921211a9ce9a46523b79fb930fe.js",
       "package": "study",
       "bytes": 6870
     },
     {
       "path": "study/invite/index.js",
       "package": "study",
-      "bytes": 6836
+      "bytes": 6835
     },
     {
       "path": "study/talk/index.wxss",
@@ -865,12 +865,12 @@
       "bytes": 6792
     },
     {
-      "path": "content-pages/sub-common/74182bac1a0df3922b216fd9704dbcc2.js",
+      "path": "content-pages/sub-common/9232c48b0d3d98c2e0f2d47df97c4eaf.js",
       "package": "content-pages",
       "bytes": 6787
     },
     {
-      "path": "study/sub-common/74182bac1a0df3922b216fd9704dbcc2.js",
+      "path": "study/sub-common/9232c48b0d3d98c2e0f2d47df97c4eaf.js",
       "package": "study",
       "bytes": 6787
     },
@@ -880,47 +880,52 @@
       "bytes": 6695
     },
     {
+      "path": "lazy/grammar-seed.js",
+      "package": "lazy",
+      "bytes": 6522
+    },
+    {
       "path": "content-pages/streak/index.wxss",
       "package": "content-pages",
       "bytes": 6507
     },
     {
-      "path": "content-pages/sub-common/4e6a5ef7fd4488803988750fa9990e6a.js",
+      "path": "content-pages/sub-common/c78638b75cba209d77aeeaa7af46701c.js",
       "package": "content-pages",
       "bytes": 6401
     },
     {
-      "path": "grammar-pages/sub-common/4e6a5ef7fd4488803988750fa9990e6a.js",
+      "path": "grammar-pages/sub-common/c78638b75cba209d77aeeaa7af46701c.js",
       "package": "grammar-pages",
       "bytes": 6401
     },
     {
-      "path": "study/sub-common/4e6a5ef7fd4488803988750fa9990e6a.js",
+      "path": "study/sub-common/c78638b75cba209d77aeeaa7af46701c.js",
       "package": "study",
       "bytes": 6401
     },
     {
-      "path": "content-pages/sub-common/70bc247344c0b2af0ac8a8e625a06dff.js",
+      "path": "content-pages/sub-common/ab3e17c8b84293c01ccdc23b784d6adb.js",
       "package": "content-pages",
       "bytes": 6285
     },
     {
-      "path": "study/sub-common/70bc247344c0b2af0ac8a8e625a06dff.js",
+      "path": "study/sub-common/ab3e17c8b84293c01ccdc23b784d6adb.js",
       "package": "study",
       "bytes": 6285
     },
     {
-      "path": "content-pages/sub-common/d0e8aa0ca8cffcf4fc24bfd00b0e371d.js",
+      "path": "content-pages/sub-common/2dcd46921588e5d2266429471d0f89fa.js",
       "package": "content-pages",
       "bytes": 6230
     },
     {
-      "path": "grammar-pages/sub-common/d0e8aa0ca8cffcf4fc24bfd00b0e371d.js",
+      "path": "grammar-pages/sub-common/2dcd46921588e5d2266429471d0f89fa.js",
       "package": "grammar-pages",
       "bytes": 6230
     },
     {
-      "path": "study/sub-common/d0e8aa0ca8cffcf4fc24bfd00b0e371d.js",
+      "path": "study/sub-common/2dcd46921588e5d2266429471d0f89fa.js",
       "package": "study",
       "bytes": 6230
     },
@@ -935,7 +940,7 @@
       "bytes": 6120
     },
     {
-      "path": "content-pages/sub-common/ffccae448c4a0bec5745ec3069eabbb6.js",
+      "path": "content-pages/sub-common/c1df5ee8443249a3b4f2a8ec5fb543e8.js",
       "package": "content-pages",
       "bytes": 6110
     },
@@ -950,27 +955,27 @@
       "bytes": 5952
     },
     {
-      "path": "account/sub-common/f73ffe5c8753aec5b345d75c26b19c97.js",
+      "path": "account/sub-common/bfebc9e9d2bf3367e073c367dc1432b9.js",
       "package": "account",
       "bytes": 5927
     },
     {
-      "path": "study/sub-common/f73ffe5c8753aec5b345d75c26b19c97.js",
+      "path": "study/sub-common/bfebc9e9d2bf3367e073c367dc1432b9.js",
       "package": "study",
       "bytes": 5927
     },
     {
-      "path": "content-pages/sub-common/5ca169952346730ccc41600aec6c3c37.js",
+      "path": "content-pages/sub-common/0a1cc8320e52494a264ceaa3db5b8b8b.js",
       "package": "content-pages",
       "bytes": 5889
     },
     {
-      "path": "grammar-pages/sub-common/5ca169952346730ccc41600aec6c3c37.js",
+      "path": "grammar-pages/sub-common/0a1cc8320e52494a264ceaa3db5b8b8b.js",
       "package": "grammar-pages",
       "bytes": 5889
     },
     {
-      "path": "study/sub-common/5ca169952346730ccc41600aec6c3c37.js",
+      "path": "study/sub-common/0a1cc8320e52494a264ceaa3db5b8b8b.js",
       "package": "study",
       "bytes": 5889
     },
@@ -980,17 +985,17 @@
       "bytes": 5757
     },
     {
-      "path": "content-pages/sub-common/a2429096aaa28f418862f8c057c15c55.js",
+      "path": "content-pages/sub-common/e33de544e41d6ab4fd757f693365631e.js",
       "package": "content-pages",
       "bytes": 5737
     },
     {
-      "path": "grammar-pages/sub-common/a2429096aaa28f418862f8c057c15c55.js",
+      "path": "grammar-pages/sub-common/e33de544e41d6ab4fd757f693365631e.js",
       "package": "grammar-pages",
       "bytes": 5737
     },
     {
-      "path": "study/sub-common/a2429096aaa28f418862f8c057c15c55.js",
+      "path": "study/sub-common/e33de544e41d6ab4fd757f693365631e.js",
       "package": "study",
       "bytes": 5737
     },
@@ -1055,7 +1060,7 @@
       "bytes": 5433
     },
     {
-      "path": "study/sub-common/90b3477f19163675a6230af68e1fea5e.js",
+      "path": "study/sub-common/66c50aea622806cc104a5ff35d6d1444.js",
       "package": "study",
       "bytes": 5426
     },
@@ -1072,7 +1077,7 @@
     {
       "path": "account/help/index.js",
       "package": "account",
-      "bytes": 5358
+      "bytes": 5359
     },
     {
       "path": "study/kana-audio/to.aac",
@@ -1085,12 +1090,12 @@
       "bytes": 5338
     },
     {
-      "path": "account/sub-common/1038550394fc3f7e4f658319cf3cccb5.js",
+      "path": "account/sub-common/5b40f566eff2322a814a12385e7b0785.js",
       "package": "account",
       "bytes": 5325
     },
     {
-      "path": "study/sub-common/1038550394fc3f7e4f658319cf3cccb5.js",
+      "path": "study/sub-common/5b40f566eff2322a814a12385e7b0785.js",
       "package": "study",
       "bytes": 5325
     },
@@ -1230,12 +1235,12 @@
       "bytes": 5186
     },
     {
-      "path": "content-pages/sub-common/76255da13d3ad9b360ef462db79b2ed1.js",
+      "path": "content-pages/sub-common/b93a1d2e149d9c9261a8a82340a7eadb.js",
       "package": "content-pages",
       "bytes": 5157
     },
     {
-      "path": "grammar-pages/sub-common/76255da13d3ad9b360ef462db79b2ed1.js",
+      "path": "grammar-pages/sub-common/b93a1d2e149d9c9261a8a82340a7eadb.js",
       "package": "grammar-pages",
       "bytes": 5157
     },
@@ -1250,24 +1255,24 @@
       "bytes": 5148
     },
     {
-      "path": "account/sub-common/6ee13b953e6af5ddf946aa739723ee8c.js",
+      "path": "account/sub-common/7eb5e9f2b4331f619002584ac294ceee.js",
       "package": "account",
-      "bytes": 5092
+      "bytes": 5091
     },
     {
-      "path": "content-pages/sub-common/6ee13b953e6af5ddf946aa739723ee8c.js",
+      "path": "content-pages/sub-common/7eb5e9f2b4331f619002584ac294ceee.js",
       "package": "content-pages",
-      "bytes": 5092
+      "bytes": 5091
     },
     {
-      "path": "grammar-pages/sub-common/6ee13b953e6af5ddf946aa739723ee8c.js",
+      "path": "grammar-pages/sub-common/7eb5e9f2b4331f619002584ac294ceee.js",
       "package": "grammar-pages",
-      "bytes": 5092
+      "bytes": 5091
     },
     {
-      "path": "study/sub-common/6ee13b953e6af5ddf946aa739723ee8c.js",
+      "path": "study/sub-common/7eb5e9f2b4331f619002584ac294ceee.js",
       "package": "study",
-      "bytes": 5092
+      "bytes": 5091
     },
     {
       "path": "content-pages/achievements/index.js",
@@ -1275,12 +1280,12 @@
       "bytes": 5090
     },
     {
-      "path": "grammar-pages/sub-common/f295f6a72057a088539dbacab11b6469.js",
+      "path": "grammar-pages/sub-common/a83ce25cb8052d10454b03817e3c4d49.js",
       "package": "grammar-pages",
       "bytes": 5087
     },
     {
-      "path": "study/sub-common/f295f6a72057a088539dbacab11b6469.js",
+      "path": "study/sub-common/a83ce25cb8052d10454b03817e3c4d49.js",
       "package": "study",
       "bytes": 5087
     },
@@ -1342,10 +1347,10 @@
     {
       "path": "grammar-pages/compile/index.js",
       "package": "grammar-pages",
-      "bytes": 4807
+      "bytes": 4808
     },
     {
-      "path": "grammar-pages/sub-common/cdbf6ecebb40c81a237a3306fcdf35dd.js",
+      "path": "grammar-pages/sub-common/26f6424d63b32fe64904a35573c619bb.js",
       "package": "grammar-pages",
       "bytes": 4687
     },
@@ -1390,7 +1395,7 @@
       "bytes": 4413
     },
     {
-      "path": "account/sub-common/210b2ea19422a249834982f290ce3d75.js",
+      "path": "account/sub-common/1e128856ac88858794fafaf608d35b50.js",
       "package": "account",
       "bytes": 4391
     },
@@ -1440,11 +1445,6 @@
       "bytes": 4028
     },
     {
-      "path": "study/sub-common/b38d0ccae6d12d7b1f46f6ea5691f691.js",
-      "package": "study",
-      "bytes": 3968
-    },
-    {
       "path": "assets/brand/tool-shop-capy.png",
       "package": "main",
       "bytes": 3962
@@ -1470,19 +1470,24 @@
       "bytes": 3775
     },
     {
-      "path": "content-pages/sub-common/e650b9da5fea5ed8986deb5be1c06474.js",
-      "package": "content-pages",
-      "bytes": 3685
-    },
-    {
-      "path": "grammar-pages/sub-common/e650b9da5fea5ed8986deb5be1c06474.js",
-      "package": "grammar-pages",
-      "bytes": 3685
-    },
-    {
-      "path": "study/sub-common/e650b9da5fea5ed8986deb5be1c06474.js",
+      "path": "study/sub-common/beafc4f95676e94850047dcb37a56a61.js",
       "package": "study",
-      "bytes": 3685
+      "bytes": 3709
+    },
+    {
+      "path": "content-pages/sub-common/c55648bd718c6e099016f5302b415fb5.js",
+      "package": "content-pages",
+      "bytes": 3686
+    },
+    {
+      "path": "grammar-pages/sub-common/c55648bd718c6e099016f5302b415fb5.js",
+      "package": "grammar-pages",
+      "bytes": 3686
+    },
+    {
+      "path": "study/sub-common/c55648bd718c6e099016f5302b415fb5.js",
+      "package": "study",
+      "bytes": 3686
     },
     {
       "path": "assets/tabs/word.png",
@@ -1500,22 +1505,22 @@
       "bytes": 3621
     },
     {
-      "path": "account/sub-common/e90fd06c8edd649fc72ad38864da0c9c.js",
+      "path": "account/sub-common/2e6151d3721a5889a4682339fe41b7c5.js",
       "package": "account",
       "bytes": 3579
     },
     {
-      "path": "content-pages/sub-common/e90fd06c8edd649fc72ad38864da0c9c.js",
+      "path": "content-pages/sub-common/2e6151d3721a5889a4682339fe41b7c5.js",
       "package": "content-pages",
       "bytes": 3579
     },
     {
-      "path": "grammar-pages/sub-common/e90fd06c8edd649fc72ad38864da0c9c.js",
+      "path": "grammar-pages/sub-common/2e6151d3721a5889a4682339fe41b7c5.js",
       "package": "grammar-pages",
       "bytes": 3579
     },
     {
-      "path": "study/sub-common/e90fd06c8edd649fc72ad38864da0c9c.js",
+      "path": "study/sub-common/2e6151d3721a5889a4682339fe41b7c5.js",
       "package": "study",
       "bytes": 3579
     },
@@ -1535,19 +1540,19 @@
       "bytes": 3311
     },
     {
-      "path": "grammar-pages/sub-common/b3d6ab0c1885b445761e228f79300fb1.js",
+      "path": "grammar-pages/sub-common/5c3336d65cad364c12564e0a1c2d6794.js",
       "package": "grammar-pages",
-      "bytes": 3285
+      "bytes": 3284
     },
     {
-      "path": "study/sub-common/b3d6ab0c1885b445761e228f79300fb1.js",
+      "path": "study/sub-common/5c3336d65cad364c12564e0a1c2d6794.js",
       "package": "study",
-      "bytes": 3285
+      "bytes": 3284
     },
     {
       "path": "content-pages/detail/index.js",
       "package": "content-pages",
-      "bytes": 3270
+      "bytes": 3269
     },
     {
       "path": "content-pages/assets/brand/crown.png",
@@ -1580,22 +1585,22 @@
       "bytes": 3163
     },
     {
-      "path": "account/sub-common/665b0abf6cc814bf7527d83a9ac46dd0.js",
+      "path": "account/sub-common/57f1b627f9cbac9a107e99630d7f66ef.js",
       "package": "account",
       "bytes": 3131
     },
     {
-      "path": "content-pages/sub-common/665b0abf6cc814bf7527d83a9ac46dd0.js",
+      "path": "content-pages/sub-common/57f1b627f9cbac9a107e99630d7f66ef.js",
       "package": "content-pages",
       "bytes": 3131
     },
     {
-      "path": "grammar-pages/sub-common/665b0abf6cc814bf7527d83a9ac46dd0.js",
+      "path": "grammar-pages/sub-common/57f1b627f9cbac9a107e99630d7f66ef.js",
       "package": "grammar-pages",
       "bytes": 3131
     },
     {
-      "path": "study/sub-common/665b0abf6cc814bf7527d83a9ac46dd0.js",
+      "path": "study/sub-common/57f1b627f9cbac9a107e99630d7f66ef.js",
       "package": "study",
       "bytes": 3131
     },
@@ -1630,7 +1635,7 @@
       "bytes": 2814
     },
     {
-      "path": "study/sub-common/c2ece624b00d626aeca4e53bcc1f844b.js",
+      "path": "study/sub-common/ddf3b5050eb05f063fe5f2b989973198.js",
       "package": "study",
       "bytes": 2795
     },
@@ -1670,27 +1675,27 @@
       "bytes": 2707
     },
     {
-      "path": "content-pages/sub-common/a3204dbc6a5ac6d30779b4f39bf32a1e.js",
+      "path": "content-pages/sub-common/d56a71a8983826d25fcfd524c7913cef.js",
       "package": "content-pages",
-      "bytes": 2694
+      "bytes": 2695
     },
     {
-      "path": "study/sub-common/a3204dbc6a5ac6d30779b4f39bf32a1e.js",
+      "path": "study/sub-common/d56a71a8983826d25fcfd524c7913cef.js",
       "package": "study",
-      "bytes": 2694
+      "bytes": 2695
     },
     {
-      "path": "content-pages/sub-common/e26e5ee15dd934ffc1be16324f1e1df1.js",
+      "path": "content-pages/sub-common/f11299a2a0e475b949739089fa021ab6.js",
       "package": "content-pages",
       "bytes": 2669
     },
     {
-      "path": "grammar-pages/sub-common/e26e5ee15dd934ffc1be16324f1e1df1.js",
+      "path": "grammar-pages/sub-common/f11299a2a0e475b949739089fa021ab6.js",
       "package": "grammar-pages",
       "bytes": 2669
     },
     {
-      "path": "study/sub-common/e26e5ee15dd934ffc1be16324f1e1df1.js",
+      "path": "study/sub-common/f11299a2a0e475b949739089fa021ab6.js",
       "package": "study",
       "bytes": 2669
     },
@@ -1712,12 +1717,12 @@
     {
       "path": "content-pages/favorites/index.js",
       "package": "content-pages",
-      "bytes": 2608
+      "bytes": 2609
     },
     {
-      "path": "grammar-pages/sub-common/5636f0c99382f62245bd14ebac61ea3b.js",
+      "path": "grammar-pages/sub-common/74ec17ffd2f63815716f5a7b305f8c9d.js",
       "package": "grammar-pages",
-      "bytes": 2593
+      "bytes": 2592
     },
     {
       "path": "assets/brand/tool-team.png",
@@ -1725,7 +1730,7 @@
       "bytes": 2526
     },
     {
-      "path": "study/sub-common/1623b412725eeb95e2196d04fa2fd7cd.js",
+      "path": "study/sub-common/baa1b09c3e4f9baf10ae3141f761a923.js",
       "package": "study",
       "bytes": 2475
     },
@@ -1750,44 +1755,44 @@
       "bytes": 2309
     },
     {
-      "path": "account/sub-common/f8405152a5fab2ea16cf9086114580b3.js",
+      "path": "account/sub-common/63efaf7380d9235dcfd4e89fd287aa96.js",
       "package": "account",
       "bytes": 2300
     },
     {
-      "path": "study/sub-common/f8405152a5fab2ea16cf9086114580b3.js",
+      "path": "study/sub-common/63efaf7380d9235dcfd4e89fd287aa96.js",
       "package": "study",
       "bytes": 2300
     },
     {
-      "path": "account/sub-common/37b3dc4d7448f332c5f78a68866b3b41.js",
+      "path": "account/sub-common/9fa8d4391bb93ba7f93dcdbc400a2cff.js",
       "package": "account",
       "bytes": 2298
     },
     {
-      "path": "content-pages/sub-common/2adc86655c1113b010efc608bb2edaa1.js",
+      "path": "content-pages/sub-common/9eb9f6ad912764990a089842889f1c78.js",
       "package": "content-pages",
       "bytes": 2289
     },
     {
-      "path": "study/sub-common/2adc86655c1113b010efc608bb2edaa1.js",
+      "path": "study/sub-common/9eb9f6ad912764990a089842889f1c78.js",
       "package": "study",
       "bytes": 2289
     },
     {
-      "path": "account/sub-common/745a38bc13f54415085c0acc8b60bd7d.js",
+      "path": "account/sub-common/3b660a39115e15982c9f3a6c55fac60b.js",
       "package": "account",
-      "bytes": 2253
+      "bytes": 2254
     },
     {
-      "path": "content-pages/sub-common/745a38bc13f54415085c0acc8b60bd7d.js",
+      "path": "content-pages/sub-common/3b660a39115e15982c9f3a6c55fac60b.js",
       "package": "content-pages",
-      "bytes": 2253
+      "bytes": 2254
     },
     {
-      "path": "study/sub-common/745a38bc13f54415085c0acc8b60bd7d.js",
+      "path": "study/sub-common/3b660a39115e15982c9f3a6c55fac60b.js",
       "package": "study",
-      "bytes": 2253
+      "bytes": 2254
     },
     {
       "path": "assets/tabs/grammar.png",
@@ -1802,7 +1807,7 @@
     {
       "path": "study/confusion/index.js",
       "package": "study",
-      "bytes": 1934
+      "bytes": 1933
     },
     {
       "path": "assets/brand/mode-reverse.png",
@@ -1815,27 +1820,27 @@
       "bytes": 1867
     },
     {
-      "path": "content-pages/sub-common/0c5f1d89661bff34a48a4ce94d2ea9d4.js",
+      "path": "content-pages/sub-common/28d642d1e7ea7ed53ad02fe961b39183.js",
       "package": "content-pages",
-      "bytes": 1847
+      "bytes": 1848
     },
     {
-      "path": "grammar-pages/sub-common/0c5f1d89661bff34a48a4ce94d2ea9d4.js",
+      "path": "grammar-pages/sub-common/28d642d1e7ea7ed53ad02fe961b39183.js",
       "package": "grammar-pages",
-      "bytes": 1847
+      "bytes": 1848
     },
     {
-      "path": "study/sub-common/0c5f1d89661bff34a48a4ce94d2ea9d4.js",
+      "path": "study/sub-common/28d642d1e7ea7ed53ad02fe961b39183.js",
       "package": "study",
-      "bytes": 1847
+      "bytes": 1848
     },
     {
-      "path": "account/sub-common/4e265fcd528ace5fa1e57aacf1a73187.js",
+      "path": "account/sub-common/c1eb9b0b66ecc7894cd48b6b9b274337.js",
       "package": "account",
       "bytes": 1822
     },
     {
-      "path": "study/sub-common/4e265fcd528ace5fa1e57aacf1a73187.js",
+      "path": "study/sub-common/c1eb9b0b66ecc7894cd48b6b9b274337.js",
       "package": "study",
       "bytes": 1822
     },
@@ -1850,37 +1855,37 @@
       "bytes": 1696
     },
     {
-      "path": "content-pages/sub-common/cdf7b83d86d37dc09c77811847de440c.js",
+      "path": "content-pages/sub-common/1a3395fcfd90b2c33bfcf46ca5c8463c.js",
       "package": "content-pages",
       "bytes": 1570
     },
     {
-      "path": "grammar-pages/sub-common/cdf7b83d86d37dc09c77811847de440c.js",
+      "path": "grammar-pages/sub-common/1a3395fcfd90b2c33bfcf46ca5c8463c.js",
       "package": "grammar-pages",
       "bytes": 1570
     },
     {
-      "path": "study/sub-common/cdf7b83d86d37dc09c77811847de440c.js",
+      "path": "study/sub-common/1a3395fcfd90b2c33bfcf46ca5c8463c.js",
       "package": "study",
       "bytes": 1570
     },
     {
       "path": "content-pages/grammar-foundation/index.js",
       "package": "content-pages",
-      "bytes": 1539
+      "bytes": 1538
     },
     {
-      "path": "content-pages/sub-common/c154775a865c4a4b382fe3cd9fd5fa7e.js",
+      "path": "content-pages/sub-common/7e37a046f134d5b08bf63d2c62b16fb7.js",
       "package": "content-pages",
       "bytes": 1470
     },
     {
-      "path": "grammar-pages/sub-common/c154775a865c4a4b382fe3cd9fd5fa7e.js",
+      "path": "grammar-pages/sub-common/7e37a046f134d5b08bf63d2c62b16fb7.js",
       "package": "grammar-pages",
       "bytes": 1470
     },
     {
-      "path": "study/sub-common/c154775a865c4a4b382fe3cd9fd5fa7e.js",
+      "path": "study/sub-common/7e37a046f134d5b08bf63d2c62b16fb7.js",
       "package": "study",
       "bytes": 1470
     },
@@ -1890,27 +1895,27 @@
       "bytes": 1450
     },
     {
-      "path": "study/sub-common/182f9c1e8d3c0d96b897207ac556edf1.js",
+      "path": "study/sub-common/65f12e4816b0017874d2ebf799dd41f6.js",
       "package": "study",
       "bytes": 1391
     },
     {
-      "path": "account/sub-common/2d6dbfe2f7886bdec395662e9348edcc.js",
+      "path": "account/sub-common/63e3f4f579beea18f48d523dffa9d7e7.js",
       "package": "account",
       "bytes": 1371
     },
     {
-      "path": "study/sub-common/2d6dbfe2f7886bdec395662e9348edcc.js",
+      "path": "study/sub-common/63e3f4f579beea18f48d523dffa9d7e7.js",
       "package": "study",
       "bytes": 1371
     },
     {
-      "path": "grammar-pages/sub-common/6cf867d7cae5ba5123fb34e8a7db4f7a.js",
+      "path": "grammar-pages/sub-common/a6d69d895b4c6e0485c692a05a82aac8.js",
       "package": "grammar-pages",
       "bytes": 1345
     },
     {
-      "path": "study/sub-common/6cf867d7cae5ba5123fb34e8a7db4f7a.js",
+      "path": "study/sub-common/a6d69d895b4c6e0485c692a05a82aac8.js",
       "package": "study",
       "bytes": 1345
     },
@@ -1925,7 +1930,7 @@
       "bytes": 1298
     },
     {
-      "path": "content-pages/sub-common/f6aff152a1625837f9b5a708e45123a6.js",
+      "path": "content-pages/sub-common/ead772efe84b9cdd56433dc6db7e1144.js",
       "package": "content-pages",
       "bytes": 1257
     },
@@ -1935,32 +1940,32 @@
       "bytes": 1220
     },
     {
-      "path": "content-pages/sub-common/d8e088aec3095a6671c78631296af296.js",
+      "path": "content-pages/sub-common/6e5e22d9a8c54982396b621a0e426285.js",
       "package": "content-pages",
-      "bytes": 1217
+      "bytes": 1216
     },
     {
-      "path": "grammar-pages/sub-common/d8e088aec3095a6671c78631296af296.js",
+      "path": "grammar-pages/sub-common/6e5e22d9a8c54982396b621a0e426285.js",
       "package": "grammar-pages",
-      "bytes": 1217
+      "bytes": 1216
     },
     {
-      "path": "content-pages/sub-common/7b37ee99dc3db990997583a1ddc6963c.js",
+      "path": "content-pages/sub-common/b0038d1b331c29bf66aedfe0972a8189.js",
       "package": "content-pages",
       "bytes": 1209
     },
     {
-      "path": "study/sub-common/7b37ee99dc3db990997583a1ddc6963c.js",
+      "path": "study/sub-common/b0038d1b331c29bf66aedfe0972a8189.js",
       "package": "study",
       "bytes": 1209
     },
     {
-      "path": "account/sub-common/0e3ac31b8f42ab2aeeb0890aa40fbe65.js",
+      "path": "account/sub-common/fa332c7724f0b271a2037fa00071a1bf.js",
       "package": "account",
       "bytes": 1173
     },
     {
-      "path": "study/sub-common/0e3ac31b8f42ab2aeeb0890aa40fbe65.js",
+      "path": "study/sub-common/fa332c7724f0b271a2037fa00071a1bf.js",
       "package": "study",
       "bytes": 1173
     },
@@ -1970,94 +1975,94 @@
       "bytes": 1118
     },
     {
-      "path": "content-pages/sub-common/ffbb56d87997246f096b57214be29c80.js",
+      "path": "content-pages/sub-common/d09ebcb8f4b7cc0238d327db6f4b9a0f.js",
       "package": "content-pages",
       "bytes": 1108
     },
     {
-      "path": "grammar-pages/sub-common/ffbb56d87997246f096b57214be29c80.js",
+      "path": "grammar-pages/sub-common/d09ebcb8f4b7cc0238d327db6f4b9a0f.js",
       "package": "grammar-pages",
       "bytes": 1108
     },
     {
-      "path": "account/sub-common/a28803d35164229a2d1f6ed3b10acdc2.js",
+      "path": "account/sub-common/9dc32cd3e39c3574280b43f56cb4119b.js",
       "package": "account",
       "bytes": 1077
     },
     {
-      "path": "content-pages/sub-common/a28803d35164229a2d1f6ed3b10acdc2.js",
+      "path": "content-pages/sub-common/9dc32cd3e39c3574280b43f56cb4119b.js",
       "package": "content-pages",
       "bytes": 1077
     },
     {
-      "path": "grammar-pages/sub-common/a28803d35164229a2d1f6ed3b10acdc2.js",
+      "path": "grammar-pages/sub-common/9dc32cd3e39c3574280b43f56cb4119b.js",
       "package": "grammar-pages",
       "bytes": 1077
     },
     {
-      "path": "study/sub-common/a28803d35164229a2d1f6ed3b10acdc2.js",
+      "path": "study/sub-common/9dc32cd3e39c3574280b43f56cb4119b.js",
       "package": "study",
       "bytes": 1077
     },
     {
-      "path": "account/sub-common/0a1922b2f3b914eecedb4ebc501c030f.js",
+      "path": "account/sub-common/e282cc2ced9347e466e92c24d3f1ce36.js",
       "package": "account",
       "bytes": 1053
     },
     {
-      "path": "content-pages/sub-common/0a1922b2f3b914eecedb4ebc501c030f.js",
+      "path": "content-pages/sub-common/e282cc2ced9347e466e92c24d3f1ce36.js",
       "package": "content-pages",
       "bytes": 1053
     },
     {
-      "path": "grammar-pages/sub-common/0a1922b2f3b914eecedb4ebc501c030f.js",
+      "path": "grammar-pages/sub-common/e282cc2ced9347e466e92c24d3f1ce36.js",
       "package": "grammar-pages",
       "bytes": 1053
     },
     {
-      "path": "study/sub-common/0a1922b2f3b914eecedb4ebc501c030f.js",
+      "path": "study/sub-common/e282cc2ced9347e466e92c24d3f1ce36.js",
       "package": "study",
       "bytes": 1053
     },
     {
-      "path": "account/sub-common/2ff897dc9accc52e55250c2aaf9871ad.js",
+      "path": "account/sub-common/ec83510b2171bb0c1eff72dacf01f0f0.js",
       "package": "account",
-      "bytes": 1016
+      "bytes": 1017
     },
     {
-      "path": "content-pages/sub-common/2ff897dc9accc52e55250c2aaf9871ad.js",
+      "path": "content-pages/sub-common/ec83510b2171bb0c1eff72dacf01f0f0.js",
       "package": "content-pages",
-      "bytes": 1016
+      "bytes": 1017
     },
     {
-      "path": "grammar-pages/sub-common/2ff897dc9accc52e55250c2aaf9871ad.js",
+      "path": "grammar-pages/sub-common/ec83510b2171bb0c1eff72dacf01f0f0.js",
       "package": "grammar-pages",
-      "bytes": 1016
+      "bytes": 1017
     },
     {
-      "path": "study/sub-common/2ff897dc9accc52e55250c2aaf9871ad.js",
+      "path": "study/sub-common/ec83510b2171bb0c1eff72dacf01f0f0.js",
       "package": "study",
-      "bytes": 1016
+      "bytes": 1017
     },
     {
-      "path": "account/sub-common/cce654a253404c9d903ea1d15fe500ab.js",
+      "path": "account/sub-common/8592c521189e49fdf4a70ea0b42b3031.js",
       "package": "account",
-      "bytes": 1003
+      "bytes": 1005
     },
     {
-      "path": "content-pages/sub-common/cce654a253404c9d903ea1d15fe500ab.js",
+      "path": "content-pages/sub-common/8592c521189e49fdf4a70ea0b42b3031.js",
       "package": "content-pages",
-      "bytes": 1003
+      "bytes": 1005
     },
     {
-      "path": "grammar-pages/sub-common/cce654a253404c9d903ea1d15fe500ab.js",
+      "path": "grammar-pages/sub-common/8592c521189e49fdf4a70ea0b42b3031.js",
       "package": "grammar-pages",
-      "bytes": 1003
+      "bytes": 1005
     },
     {
-      "path": "study/sub-common/cce654a253404c9d903ea1d15fe500ab.js",
+      "path": "study/sub-common/8592c521189e49fdf4a70ea0b42b3031.js",
       "package": "study",
-      "bytes": 1003
+      "bytes": 1005
     },
     {
       "path": "utils.wxs",
@@ -2065,22 +2070,22 @@
       "bytes": 997
     },
     {
-      "path": "account/sub-common/aa7ef4af86a4184e30e36f958e483f81.js",
+      "path": "account/sub-common/c3de38ac7fb930d641c5f8c38fd6ebb5.js",
       "package": "account",
       "bytes": 875
     },
     {
-      "path": "content-pages/sub-common/aa7ef4af86a4184e30e36f958e483f81.js",
+      "path": "content-pages/sub-common/c3de38ac7fb930d641c5f8c38fd6ebb5.js",
       "package": "content-pages",
       "bytes": 875
     },
     {
-      "path": "grammar-pages/sub-common/aa7ef4af86a4184e30e36f958e483f81.js",
+      "path": "grammar-pages/sub-common/c3de38ac7fb930d641c5f8c38fd6ebb5.js",
       "package": "grammar-pages",
       "bytes": 875
     },
     {
-      "path": "study/sub-common/aa7ef4af86a4184e30e36f958e483f81.js",
+      "path": "study/sub-common/c3de38ac7fb930d641c5f8c38fd6ebb5.js",
       "package": "study",
       "bytes": 875
     },
@@ -2105,59 +2110,59 @@
       "bytes": 836
     },
     {
-      "path": "study/sub-common/a1b09a920c51b2c804f946402b434417.js",
+      "path": "study/sub-common/a684a0b5910263ba39c1c65cafacd638.js",
       "package": "study",
       "bytes": 827
     },
     {
-      "path": "content-pages/sub-common/cc858f00476cf33b858203d73cb167e8.js",
+      "path": "content-pages/sub-common/cecee45a16da578b568503791161e989.js",
       "package": "content-pages",
       "bytes": 821
     },
     {
-      "path": "grammar-pages/sub-common/cc858f00476cf33b858203d73cb167e8.js",
+      "path": "grammar-pages/sub-common/cecee45a16da578b568503791161e989.js",
       "package": "grammar-pages",
       "bytes": 821
     },
     {
-      "path": "study/sub-common/cc858f00476cf33b858203d73cb167e8.js",
+      "path": "study/sub-common/cecee45a16da578b568503791161e989.js",
       "package": "study",
       "bytes": 821
     },
     {
-      "path": "content-pages/sub-common/e67bc78d683762c280244ccfe9b03969.js",
+      "path": "content-pages/sub-common/789029616fdc5c19c3a0e8cf143fa3eb.js",
       "package": "content-pages",
       "bytes": 817
     },
     {
-      "path": "grammar-pages/sub-common/e67bc78d683762c280244ccfe9b03969.js",
+      "path": "grammar-pages/sub-common/789029616fdc5c19c3a0e8cf143fa3eb.js",
       "package": "grammar-pages",
       "bytes": 817
     },
     {
-      "path": "content-pages/sub-common/c2a1bd7a93eef0855f26d92a3169f8b2.js",
+      "path": "content-pages/sub-common/f83003b8bd1b20b5af4b9e65795df00f.js",
       "package": "content-pages",
       "bytes": 788
     },
     {
-      "path": "grammar-pages/sub-common/c2a1bd7a93eef0855f26d92a3169f8b2.js",
+      "path": "grammar-pages/sub-common/f83003b8bd1b20b5af4b9e65795df00f.js",
       "package": "grammar-pages",
       "bytes": 788
     },
     {
-      "path": "study/sub-common/c2a1bd7a93eef0855f26d92a3169f8b2.js",
+      "path": "study/sub-common/f83003b8bd1b20b5af4b9e65795df00f.js",
       "package": "study",
       "bytes": 788
     },
     {
-      "path": "content-pages/sub-common/50a983de0308e2b58708b9bd6adbdeca.js",
+      "path": "content-pages/sub-common/c819d79b478bde79991880e0f8c22a6f.js",
       "package": "content-pages",
-      "bytes": 780
+      "bytes": 779
     },
     {
-      "path": "study/sub-common/50a983de0308e2b58708b9bd6adbdeca.js",
+      "path": "study/sub-common/c819d79b478bde79991880e0f8c22a6f.js",
       "package": "study",
-      "bytes": 780
+      "bytes": 779
     },
     {
       "path": "assets/lucide/brain-ink.svg",
@@ -2180,17 +2185,17 @@
       "bytes": 762
     },
     {
-      "path": "study/sub-common/540d8d777a5591113ece9a67f9bc8c21.js",
+      "path": "study/sub-common/ebec055b5172d174aa4cfaa91b589c12.js",
       "package": "study",
       "bytes": 740
     },
     {
-      "path": "content-pages/sub-common/943e8f5c445c21383b992a241a87eb69.js",
+      "path": "content-pages/sub-common/924f31e307a2f10baa12c0163b0809f3.js",
       "package": "content-pages",
       "bytes": 716
     },
     {
-      "path": "grammar-pages/sub-common/943e8f5c445c21383b992a241a87eb69.js",
+      "path": "grammar-pages/sub-common/924f31e307a2f10baa12c0163b0809f3.js",
       "package": "grammar-pages",
       "bytes": 716
     },
@@ -2205,12 +2210,12 @@
       "bytes": 691
     },
     {
-      "path": "content-pages/sub-common/5c0729117ed6a45bc656bcde6ebe8c63.js",
+      "path": "content-pages/sub-common/20b07d85c3daa8b50caf444f7a275120.js",
       "package": "content-pages",
       "bytes": 681
     },
     {
-      "path": "grammar-pages/sub-common/5c0729117ed6a45bc656bcde6ebe8c63.js",
+      "path": "grammar-pages/sub-common/20b07d85c3daa8b50caf444f7a275120.js",
       "package": "grammar-pages",
       "bytes": 681
     },
@@ -2225,7 +2230,7 @@
       "bytes": 679
     },
     {
-      "path": "study/sub-common/a4cbbb103308ebed7717e357810262a7.js",
+      "path": "study/sub-common/cd0e3cb51cda4be416011a1785a65509.js",
       "package": "study",
       "bytes": 630
     },
@@ -2255,12 +2260,12 @@
       "bytes": 601
     },
     {
-      "path": "account/sub-common/7ad017f66a05a546fe63344558f46b29.js",
+      "path": "account/sub-common/ea304e355a11cf0ef11462826e1cc2a1.js",
       "package": "account",
       "bytes": 597
     },
     {
-      "path": "study/sub-common/7ad017f66a05a546fe63344558f46b29.js",
+      "path": "study/sub-common/ea304e355a11cf0ef11462826e1cc2a1.js",
       "package": "study",
       "bytes": 597
     },
@@ -2295,14 +2300,14 @@
       "bytes": 560
     },
     {
-      "path": "account/sub-common/5e387b485d1b86eb2ef86b3fc9c31fb6.js",
+      "path": "account/sub-common/12367482d38f565b9a079e34eefaea69.js",
       "package": "account",
-      "bytes": 552
+      "bytes": 553
     },
     {
-      "path": "study/sub-common/5e387b485d1b86eb2ef86b3fc9c31fb6.js",
+      "path": "study/sub-common/12367482d38f565b9a079e34eefaea69.js",
       "package": "study",
-      "bytes": 552
+      "bytes": 553
     },
     {
       "path": "content-pages/assets/lucide/treepalm-ink.svg",
@@ -2345,14 +2350,14 @@
       "bytes": 536
     },
     {
-      "path": "grammar-pages/sub-common/db3659432051cd5f0f448728fcea2c9e.js",
+      "path": "grammar-pages/sub-common/bf412d757d6dc6139fdbb46620f35c4c.js",
       "package": "grammar-pages",
-      "bytes": 532
+      "bytes": 533
     },
     {
-      "path": "study/sub-common/db3659432051cd5f0f448728fcea2c9e.js",
+      "path": "study/sub-common/bf412d757d6dc6139fdbb46620f35c4c.js",
       "package": "study",
-      "bytes": 532
+      "bytes": 533
     },
     {
       "path": "assets/lucide/trophy-ink.svg",
@@ -2365,7 +2370,7 @@
       "bytes": 530
     },
     {
-      "path": "account/sub-common/72bfd07044ecbaf60a97505b54075488.js",
+      "path": "account/sub-common/febe8c31a33fcc5fb16513a44c6d4278.js",
       "package": "account",
       "bytes": 523
     },
@@ -2470,12 +2475,12 @@
       "bytes": 506
     },
     {
-      "path": "content-pages/sub-common/e4492b28f50f42fc5a3d9e3f91b47716.js",
+      "path": "content-pages/sub-common/09aac5139d14c0376d113b837701b242.js",
       "package": "content-pages",
       "bytes": 502
     },
     {
-      "path": "study/sub-common/e4492b28f50f42fc5a3d9e3f91b47716.js",
+      "path": "study/sub-common/09aac5139d14c0376d113b837701b242.js",
       "package": "study",
       "bytes": 502
     },
@@ -2535,17 +2540,17 @@
       "bytes": 484
     },
     {
-      "path": "content-pages/sub-common/76f1b470d4771eda87de357324bd8f06.js",
+      "path": "content-pages/sub-common/fb339be9079abc07b3b392bb7f8055b3.js",
       "package": "content-pages",
       "bytes": 482
     },
     {
-      "path": "grammar-pages/sub-common/76f1b470d4771eda87de357324bd8f06.js",
+      "path": "grammar-pages/sub-common/fb339be9079abc07b3b392bb7f8055b3.js",
       "package": "grammar-pages",
       "bytes": 482
     },
     {
-      "path": "study/sub-common/76f1b470d4771eda87de357324bd8f06.js",
+      "path": "study/sub-common/fb339be9079abc07b3b392bb7f8055b3.js",
       "package": "study",
       "bytes": 482
     },
@@ -2570,12 +2575,12 @@
       "bytes": 471
     },
     {
-      "path": "content-pages/sub-common/329a6d3597ef20ea1f223a593ed1f9f8.js",
+      "path": "content-pages/sub-common/b3928051e944cb952be94ecf43cd5a52.js",
       "package": "content-pages",
       "bytes": 462
     },
     {
-      "path": "grammar-pages/sub-common/329a6d3597ef20ea1f223a593ed1f9f8.js",
+      "path": "grammar-pages/sub-common/b3928051e944cb952be94ecf43cd5a52.js",
       "package": "grammar-pages",
       "bytes": 462
     },
@@ -2625,17 +2630,17 @@
       "bytes": 445
     },
     {
-      "path": "account/sub-common/ac973e1683f85e104895d87343defaff.js",
+      "path": "account/sub-common/abed956d011e6794bc5fc2b3bb3b1bdb.js",
       "package": "account",
       "bytes": 444
     },
     {
-      "path": "content-pages/sub-common/ac973e1683f85e104895d87343defaff.js",
+      "path": "content-pages/sub-common/abed956d011e6794bc5fc2b3bb3b1bdb.js",
       "package": "content-pages",
       "bytes": 444
     },
     {
-      "path": "study/sub-common/ac973e1683f85e104895d87343defaff.js",
+      "path": "study/sub-common/abed956d011e6794bc5fc2b3bb3b1bdb.js",
       "package": "study",
       "bytes": 444
     },
@@ -3015,17 +3020,17 @@
       "bytes": 381
     },
     {
-      "path": "content-pages/sub-common/6f68886395bcf6fcf1149396f43335f8.js",
+      "path": "content-pages/sub-common/9850ea5ebc75ec0407f1327302e0c188.js",
       "package": "content-pages",
       "bytes": 371
     },
     {
-      "path": "grammar-pages/sub-common/6f68886395bcf6fcf1149396f43335f8.js",
+      "path": "grammar-pages/sub-common/9850ea5ebc75ec0407f1327302e0c188.js",
       "package": "grammar-pages",
       "bytes": 371
     },
     {
-      "path": "study/sub-common/6f68886395bcf6fcf1149396f43335f8.js",
+      "path": "study/sub-common/9850ea5ebc75ec0407f1327302e0c188.js",
       "package": "study",
       "bytes": 371
     },
@@ -3385,7 +3390,7 @@
       "bytes": 317
     },
     {
-      "path": "account/sub-common/6d3cbbb0aa24a78ac322396a9d4bfb30.js",
+      "path": "account/sub-common/ae6feb3399329f9a540d6e8558470d47.js",
       "package": "account",
       "bytes": 316
     },
@@ -3400,12 +3405,12 @@
       "bytes": 316
     },
     {
-      "path": "content-pages/sub-common/6d3cbbb0aa24a78ac322396a9d4bfb30.js",
+      "path": "content-pages/sub-common/ae6feb3399329f9a540d6e8558470d47.js",
       "package": "content-pages",
       "bytes": 316
     },
     {
-      "path": "study/sub-common/6d3cbbb0aa24a78ac322396a9d4bfb30.js",
+      "path": "study/sub-common/ae6feb3399329f9a540d6e8558470d47.js",
       "package": "study",
       "bytes": 316
     },
@@ -3490,12 +3495,12 @@
       "bytes": 301
     },
     {
-      "path": "account/sub-common/c4892def0f38abd77d01dd77fb955ae2.js",
+      "path": "account/sub-common/97b1c03e21b7a5336e79c56c01c4c195.js",
       "package": "account",
       "bytes": 297
     },
     {
-      "path": "study/sub-common/c4892def0f38abd77d01dd77fb955ae2.js",
+      "path": "study/sub-common/97b1c03e21b7a5336e79c56c01c4c195.js",
       "package": "study",
       "bytes": 297
     },
@@ -3710,12 +3715,12 @@
       "bytes": 244
     },
     {
-      "path": "content-pages/sub-common/a7b2a96200cf58c16453c54021894c8c.js",
+      "path": "content-pages/sub-common/7178a326b81bfd8eb9d6552ba09fc5c8.js",
       "package": "content-pages",
       "bytes": 243
     },
     {
-      "path": "grammar-pages/sub-common/a7b2a96200cf58c16453c54021894c8c.js",
+      "path": "grammar-pages/sub-common/7178a326b81bfd8eb9d6552ba09fc5c8.js",
       "package": "grammar-pages",
       "bytes": 243
     },
@@ -3730,34 +3735,34 @@
       "bytes": 237
     },
     {
-      "path": "content-pages/sub-common/3b6ff0e61c3739867e9706b01d6fbf54.js",
+      "path": "content-pages/sub-common/5d4750ec66564b4f6858a5fd2b64d1d6.js",
       "package": "content-pages",
       "bytes": 214
     },
     {
-      "path": "study/sub-common/3b6ff0e61c3739867e9706b01d6fbf54.js",
+      "path": "study/sub-common/5d4750ec66564b4f6858a5fd2b64d1d6.js",
       "package": "study",
       "bytes": 214
     },
     {
-      "path": "content-pages/sub-common/085f9c6d741d1366e3af984af223a7dd.js",
+      "path": "content-pages/sub-common/6708e08a715d3f228b5a285e8d704eb1.js",
       "package": "content-pages",
       "bytes": 206
     },
     {
-      "path": "grammar-pages/sub-common/085f9c6d741d1366e3af984af223a7dd.js",
+      "path": "grammar-pages/sub-common/6708e08a715d3f228b5a285e8d704eb1.js",
       "package": "grammar-pages",
       "bytes": 206
     },
     {
-      "path": "content-pages/sub-common/e7fb3ac4425da5c9332f8416f132d613.js",
+      "path": "content-pages/sub-common/daa4f70df16c5c242832cf106a3a55b5.js",
       "package": "content-pages",
-      "bytes": 193
+      "bytes": 192
     },
     {
-      "path": "grammar-pages/sub-common/e7fb3ac4425da5c9332f8416f132d613.js",
+      "path": "grammar-pages/sub-common/daa4f70df16c5c242832cf106a3a55b5.js",
       "package": "grammar-pages",
-      "bytes": 193
+      "bytes": 192
     },
     {
       "path": "comp.js",

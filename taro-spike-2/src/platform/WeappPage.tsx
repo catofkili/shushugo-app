@@ -38,7 +38,7 @@ import { ACHIEVEMENT_UNLOCKED_EVENT } from '../../../frontend/src/lib/userProfil
 // 内容入口和 loader 都留在主包，避免优化器复制进 lazy 块后让 require.async 的相对路径错位。
 import { readyForPageMount } from '../../scripts/taro-content.cjs';
 import { readyForRoute } from '../../../frontend/src/lib/content-ready';
-import { ensureDatabase } from './database-runtime.weapp';
+import { ensureDatabase, grammarUpgrade } from './database-runtime.weapp';
 import { StartupLoading } from './StartupLoading';
 import { usePortalHost } from './portal-host.weapp';
 import { PerfOverlay } from './preview-timing.weapp';
@@ -136,6 +136,7 @@ export function WeappPage({ page, Route }: { page: Page; Route: ComponentType })
   const entitlements = useEntitlements();
   const ui = useSyncExternalStore(subscribeUiState, getUiState, getUiState);
   const [ready, setReady] = useState(false);
+  const [waitingForGrammar, setWaitingForGrammar] = useState(false);
   const [shell, setShell] = useState<typeof import('../../../frontend/src/app/AppShell') | null>(null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -174,6 +175,10 @@ export function WeappPage({ page, Route }: { page: Page; Route: ComponentType })
         setSkin(equippedItem('theme'));
         setCloudSession(await getCloudSession());
         if (cancelled) return;
+        if (grammarUpgrade && (page === 'grammar' || page === 'word')) {
+          setWaitingForGrammar(true);
+          void grammarUpgrade.then(() => { if (!cancelled) setWaitingForGrammar(false); });
+        }
         setReady(true);
         perfRecord(`页面 · ${page} 就绪`, Date.now() - openedAt);
         if (!levelSetupChecked && !setupExempt) {
@@ -397,6 +402,9 @@ export function WeappPage({ page, Route }: { page: Page; Route: ComponentType })
   // 首次安装、库还在下：外壳照样渲染，首次设定盖在加载画面上（见上面 onDownload）。其它情况仍是整页加载画面。
   if (!shell || (!ready && downloadPercent === undefined)) return <StartupLoading downloadPercent={downloadPercent} />;
   const { AppShell, markTrialNoticeRead } = shell;
+  // 只有这两处把数字 id 留在题卡上，避免重排前取卡、重排后把答案写给另一题。首页、语法词典等照常显示。
+  const waitingForCard = waitingForGrammar && ((page === 'grammar' && state.grammarMode === 'quiz')
+    || (page === 'word' && state.launchStudyMode === 'mixed'));
 
   return (
     // Web theme/skin rules are rooted at html[data-theme]/html[data-skin].
@@ -433,7 +441,7 @@ export function WeappPage({ page, Route }: { page: Page; Route: ComponentType })
         onClick={() => notifyStudyInteraction(pagePath)}>
         {/* Native page scrolling is disabled by the full-screen shell. A View with
             overflow-y:auto does not become a mini-program scroll container. */}
-        {ready ? <ScrollView
+        {ready && !waitingForCard ? <ScrollView
           id="weapp-main-scroll"
           scrollY
           showScrollbar={false}
